@@ -34,6 +34,7 @@ async function finish(id) {
   const endings = ENDINGS.filter((e) => e === id || save.endings.includes(e));
   const left = ENDINGS.length - endings.length;
   goTo('chapters', { endings, lost: 0, attempt: 0, accepted: false });
+  emit('ending', id);
   await choose(fins.bilan(fins.titres[id], left, endings.includes('name')));
   table.quit();
 }

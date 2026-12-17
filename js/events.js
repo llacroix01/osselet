@@ -1,6 +1,8 @@
 // Mini bus d'événements : brancher sons, stats, succès… sans toucher aux règles.
 // Partie : 'start', 'roll', 'place', 'destroy', 'turn', 'gameOver'.
-// Histoire : 'voice', 'sacrifice', 'card', 'gust', 'drawer', 'shield', 'farewell', 'dust', 'toll'.
+// Histoire : 'voice', 'sacrifice', 'card', 'gust', 'drawer', 'shield', 'farewell', 'dust', 'toll',
+// 'ending' (une fin est atteinte : 'coat', 'candle' ou 'name').
+// Trophées : 'trophy' (on vient d'en gagner un).
 // Interface : 'menu' (un menu s'ouvre), 'move', 'select', 'sound' (réglage changé).
 const handlers = {};
 

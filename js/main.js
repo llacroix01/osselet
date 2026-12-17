@@ -7,6 +7,8 @@ import { emit } from './events.js';
 import './interface/pixels.js';
 import * as ui from './interface/ui.js';
 import { buildHowto } from './interface/howto.js';
+import { showTrophies, tally } from './interface/vitrine.js';
+import { catchUp } from './trophees.js';
 import { initAudio } from './interface/audio.js';
 import { initStory } from './histoire/story.js';
 
@@ -218,6 +220,11 @@ function openHowto() {
   showScreen('howto');
 }
 
+function openTrophies() {
+  showTrophies();
+  showScreen('trophies');
+}
+
 // Options du menu titre, modifiables avec ← → ou au clic
 const options = { level: CONFIG.levels, sound: CONFIG.sound.modes };
 
@@ -262,7 +269,9 @@ function updateOptions() {
 // L'écran-titre suit l'histoire : qui s'est levé de table n'y attend plus
 function updateTitle() {
   const { label, endings } = story.progress();
+  catchUp('ending', endings);
   $('#story-progress').textContent = label;
+  $('#trophy-tally').textContent = tally();
   $('#rival-you').classList.toggle('hidden', endings.includes('candle'));
   $('#rival-host').classList.toggle('hidden', endings.includes('name'));
 }
@@ -274,6 +283,7 @@ const actions = {
   duo: () => startQuick('2p'),
   back: () => toggleQuickMenu(false),
   replay: () => startGame(),
+  trophies: openTrophies,
   howto: openHowto,
   title: openTitle,
   level: () => cycle('level', 1),

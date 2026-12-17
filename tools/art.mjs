@@ -818,3 +818,54 @@ image('menu/bouton-menu', 24, 24, () => {
   rect(2, 20, 20, 2, 'os', 2);
   for (const y of [6, 10, 14]) rect(6, y, 12, 2, 'encre');
 });
+
+// ---------- Trophées : 64 × 68, posés dans une niche ----------
+image('trophees/niche', 64, 68, () => {
+  forme(0, 0, 63, 66, arche(1, 1, 62, 64, 99, 0), 'mousse', (x, y) => ((x < 5 || x > 58) && y % 9 === 0 ? 1 : 3.2 + grain(x, y) * 0.5));
+  rect(5, 5, 54, 60, 'encre');
+  rect(5, 5, 54, 60, 'ocre', (x, y) => 1.5 - Math.hypot(x - 27, y - 32) * 0.05);
+  rect(0, 62, 64, 6, 'encre');
+  rect(1, 63, 62, 4, 'mousse', (x, y) => 4.6 - y * 0.6);
+});
+// Le manteau du Sacristain, son chapeau, et personne dedans
+image('trophees/coat', 64, 68, () => {
+  poly([[12, 62], [17, 33], [26, 25], [37, 25], [46, 33], [51, 62]], 'drap', (x, y) => 3.6 - Math.abs(x - 28) * 0.03 - (Math.floor((x - 31) * (1 - (62 - y) * 0.008)) % 5 === 0 ? 1.2 : 0));
+  poly([[22, 24], [41, 24], [39, 40], [31.5, 50], [24, 40]], 'encre', 0);
+  for (const s of [-1, 1])
+    poly([[31.5 + s * 9, 23], [31.5 + s * 15, 29], [31.5 + s * 15, 41], [31.5 + s * 5, 55], [31.5 + s, 49], [31.5 + s * 7, 39]], 'mousse', (x, y) => 4 - (s > 0 ? 0.6 : 0) - ((x * s + y) % 5 === 0 ? 1 : 0));
+  for (const y of [54, 59]) rect(31, y, 2, 2, 'ocre', 4);
+  poly([[21, 20], [23, 8], [41, 8], [43, 20]], 'drap', (x) => 3.6 - (x - 22) * 0.05);
+  rect(22, 16, 21, 3, 'os', (x) => 4 - x * 0.06);
+  ell(31.5, 21, 20, 3, 'drap', 3.4, 2);
+});
+// La bougie, tout juste soufflée
+image('trophees/candle', 64, 68, () => {
+  ell(31.5, 57, 21, 4.5, 'mousse', 3.6, 1.2);
+  ell(31.5, 55, 14, 2, 'mousse', 1.5, 0, false);
+  ell(53, 54, 4, 4, 'mousse', 3.6, 1);
+  ell(53, 54, 1.6, 1.6, 'encre', 0, 0, false);
+  rect(24, 29, 16, 27, 'encre');
+  rect(25, 30, 14, 25, 'os', (x, y) => 4.8 - x * 0.2 - y * 0.02);
+  rect(22, 31, 4, 11, 'encre');
+  rect(23, 32, 3, 9, 'os', 4.6);
+  rect(38, 33, 4, 16, 'encre');
+  rect(38, 34, 3, 14, 'os', 3);
+  rect(31, 25, 2, 5, 'encre');
+  px(32, 25, 'rouille', 4);
+  for (let j = 0; j < 19; j++) rect(31.5 + Math.sin(j * 0.45) * (1 + j * 0.2), 23 - j, j < 10 ? 2 : 1, 1, 'pierre', 5 - j * 0.06);
+});
+// Le registre ouvert : tous les noms y sont, l'un d'eux brille
+image('trophees/name', 64, 68, () => {
+  poly([[8, 33], [31, 37], [55, 33], [57, 59], [32, 62], [6, 59]], 'rouille', 2.6);
+  for (const s of [-1, 1]) {
+    poly([[31.5, 35], [31.5 + s * 11, 29], [31.5 + s * 21, 31], [31.5 + s * 23, 55], [31.5 + s * 11, 54], [31.5, 59]], 'os', (x) => 4.4 - (s > 0 ? 0 : 0.3) - (Math.abs(x - 31.5) < 3 ? 1.2 : 0));
+    for (let k = 0; k < 5; k++) {
+      const or = s > 0 && k === 2;
+      rect(s > 0 ? 36 : 14, 36 + k * 4, or ? 14 : 10 + Math.floor(grain(k, s) * 4), or ? 2 : 1, or ? 'ocre' : 'os', or ? 3 : 1.6);
+    }
+  }
+  // La plume
+  ligne(40, 43, 51, 12, 'encre', 0, 4);
+  poly([[44, 31], [46, 16], [54, 6], [56, 14], [50, 28]], 'mousse', (x, y) => 4.6 - ((x + y) % 4 === 0 ? 1.2 : 0));
+  ligne(41, 43, 52, 12, 'os', 4.6);
+});

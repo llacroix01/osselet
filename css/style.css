@@ -306,7 +306,7 @@ body.in-menu .table { visibility: hidden; }
   text-align: center;
 }
 
-#title, #howto, #grave { background: #0a101d url('../art/decor/cimetiere.png') bottom center / calc(var(--px) * 640) no-repeat; }
+#title, #howto, #trophies, #grave { background: #0a101d url('../art/decor/cimetiere.png') bottom center / calc(var(--px) * 640) no-repeat; }
 #end { background: rgb(7 10 17 / 0.8); }
 
 #title {
@@ -411,6 +411,40 @@ kbd { display: inline-block; min-width: calc(var(--t) * 11); padding: 0 calc(var
 .dots { display: flex; gap: calc(var(--t) * 4); }
 .dot { width: calc(var(--t) * 5); height: calc(var(--t) * 5); border: var(--t) solid var(--ink); }
 .dot.on { background: var(--ink); }
+
+/* ----- Trophées ----- */
+#trophy-count { margin: calc(var(--t) * 3) 0 calc(var(--t) * 8); color: var(--rust); }
+#trophy-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--t) * 10) calc(var(--t) * 8); margin: 0 0 calc(var(--t) * 8); padding: 0; list-style: none; }
+.trophy { display: grid; justify-items: center; align-content: start; gap: calc(var(--t) * 4); }
+.trophy h3 { margin: 0; font: var(--medium); }
+.trophy p { margin: calc(var(--t) * 2) 0 0; line-height: 1.2; }
+.trophy-niche { flex: none; width: calc(var(--t) * 64); height: calc(var(--t) * 68); background: url('../art/trophees/niche.png') 0 0 / 100% 100%; }
+.trophy-niche img { display: block; width: 100%; height: 100%; }
+/* Pas encore gagné : une ombre au fond de la niche */
+.locked .trophy-niche img { filter: brightness(0); }
+.locked .trophy-niche { filter: saturate(0.5) brightness(0.75); }
+.locked h3 { color: #8c7457; }
+
+#toast {
+  position: fixed;
+  z-index: 13;
+  top: calc(var(--t) * 6);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--t) * 8);
+  padding: calc(var(--t) * 3) calc(var(--t) * 10) calc(var(--t) * 3) calc(var(--t) * 3);
+  white-space: nowrap;
+  color: var(--ink);
+  border: calc(var(--t) * 4) solid transparent;
+  border-image: url('../art/menu/cadre.png') 4 fill / calc(var(--t) * 4);
+  pointer-events: none;
+  animation: toast 0.4s steps(6);
+}
+#toast span { display: block; color: var(--rust); }
+#toast b { display: block; margin-top: calc(var(--t) * 3); font: var(--gothic-large); }
+@keyframes toast { from { transform: translateY(-120%); } }
 
 .end-card { width: min(94vw, calc(var(--t) * 220)); }
 #end-portrait { display: block; margin: 0 auto; border-bottom: calc(var(--t) * 2) solid var(--ink); }
@@ -693,6 +727,8 @@ body.in-menu #sound-btn { right: calc(var(--btn) * 3); }
   #dialogue .menu { flex-direction: column; align-items: center; }
   #dialogue .menu button { max-width: 100%; white-space: normal; }
   .placard { border-width: calc(var(--t) * 14); border-image-width: calc(var(--t) * 14); padding: 0; }
+  #trophy-list { grid-template-columns: 1fr; gap: calc(var(--t) * 6); }
+  .trophy { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: calc(var(--t) * 7); text-align: left; }
   .demo { gap: calc(var(--t) * 4); }
   .demo .fig { align-content: start; }
   .fig figcaption { max-width: calc(var(--t) * 52); line-height: 1; }

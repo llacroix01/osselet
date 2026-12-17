@@ -14,6 +14,8 @@
   <script type="module">
     import { createGame, withDie, placeDie, columnScore, boardScore, rollDie, scores, isOver, winner, validColumns } from '../js/jeu/game.js';
     import { AI } from '../js/jeu/ai.js';
+    import { TROPHIES } from '../js/trophees.js';
+    import { trophees, fins } from '../js/histoire/textes.js';
     import { progress, solved, luckyRoll, dealCards, cheat, honestDraft, DRAFTS, erasedLetters, LIVES } from '../js/histoire/riddle.js';
 
     const out = document.getElementById('out');
@@ -25,6 +27,12 @@
       out.appendChild(li);
     }
     const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`); };
+
+    test('trophées : un par fin, textes complets, identifiants uniques', () => {
+      for (const fin of Object.keys(fins.titres)) eq(TROPHIES.filter((t) => t.event === 'ending' && t.when(fin)).length, 1);
+      for (const { id } of TROPHIES) eq(['titre', 'texte', 'indice'].every((k) => trophees[id]?.[k]), true);
+      eq(new Set(TROPHIES.map((t) => t.id)).size, TROPHIES.length);
+    });
 
     // Construit un état à partir de grilles explicites
     const make = (b0, b1, current = 0) => ({ ...createGame(current), boards: [b0, b1] });

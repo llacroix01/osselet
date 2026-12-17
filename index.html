@@ -65,6 +65,7 @@
       <nav class="menu" id="main-menu">
         <button data-action="story" class="story-item">La Nuit du Fossoyeur <small id="story-progress"></small></button>
         <button data-action="quick">Partie rapide</button>
+        <button data-action="trophies">Trophées <span id="trophy-tally"></span></button>
         <button data-action="sound" class="option">Son <span class="value">‹ <span id="opt-sound"></span> ›</span></button>
         <button data-action="howto">Comment jouer</button>
       </nav>
@@ -125,6 +126,18 @@
     </div>
   </div>
 
+  <!-- ===== Trophées ===== -->
+  <div class="screen hidden" id="trophies">
+    <div class="placard">
+      <h2>Trophées</h2>
+      <p id="trophy-count"></p>
+      <ul id="trophy-list"></ul>
+      <nav class="menu">
+        <button data-action="title">Retour</button>
+      </nav>
+    </div>
+  </div>
+
   <!-- ===== Fin de partie ===== -->
   <div class="screen hidden" id="end">
     <div class="placard end-card">
@@ -152,6 +165,8 @@
   </div>
 
   <div id="blackout" class="hidden"></div>
+
+  <div id="toast" class="hidden" role="status"></div>
 
   <div id="dialogue" class="hidden" role="dialog" aria-live="polite">
     <div class="face"><img class="bust" alt=""></div>

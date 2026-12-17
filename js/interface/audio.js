@@ -373,6 +373,7 @@ export function initAudio(getMode) {
     engine?.duckFor(3);
     play(outcome);
   });
+  on('trophy', () => play('win'));
   on('voice', (who) => play('voice', who));
   for (const name of ['sacrifice', 'card', 'gust', 'drawer', 'shield', 'farewell', 'dust', 'toll']) on(name, () => play(name));
   on('sound', () => { unlock(); refresh(); });

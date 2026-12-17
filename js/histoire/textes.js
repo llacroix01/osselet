@@ -427,3 +427,15 @@ export const fins = {
     tombe: 'Il attendait\nqu’on l’appelle.',
   },
 };
+
+// ---------- Les trophées ----------
+// `indice` s'affiche tant que le trophée n'est pas gagné : ne rien y dévoiler
+export const trophees = {
+  gagne: 'Trophée gagné',
+  inconnu: '???',
+  compte: (gagnes, total) => `${gagnes} sur ${total}`,
+
+  coat: { titre: 'Le manteau', texte: 'Tu as pris sa place à table.', indice: 'Pour qui ne rend jamais rien.' },
+  candle: { titre: 'La bougie', texte: 'On t’a appelé. Tu t’es levé.', indice: 'Pour qui rend à chacun ce qui lui manque.' },
+  name: { titre: 'Le nom', texte: 'Tu lui as rendu le sien.', indice: 'Pour qui sait lire ce que les morts ont laissé.' },
+};

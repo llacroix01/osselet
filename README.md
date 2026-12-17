@@ -9,6 +9,7 @@
 Osselet est un duel de dés qui se joue dans le navigateur, sur ordinateur ou sur téléphone. Rien à installer.
 
 - **La Nuit du Fossoyeur** : une histoire en quatre nuits, avec ses énigmes, ses choix et trois fins.
+- **Trophées** : une collection à compléter, à commencer par les trois fins.
 - **Partie rapide** : contre l'IA (facile, moyen ou difficile), ou à deux sur le même écran.
 
 ## La Nuit du Fossoyeur
@@ -71,6 +72,8 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
 | `js/jeu/ai.js` | Stratégies d'IA : `easy` (hasard), `medium` (glouton), `hard` (expectimax sur 3 coups) |
 | `js/events.js` | Bus d'événements `on` / `emit` |
 | `js/interface/audio.js` | Musique et bruitages, synthétisés en Web Audio (aucun fichier son) |
+| `js/trophees.js` | Liste des trophées, comment on les gagne, sauvegarde |
+| `js/interface/vitrine.js` | Écran des trophées et annonce quand on en gagne un |
 | `js/interface/pixels.js` | Taille d'un pixel selon l'écran, pour que tous soient identiques |
 | `js/interface/ui.js` | Rendu des plateaux, animations des dés, souris et clavier en partie |
 | `js/interface/howto.js` | Écran « Comment jouer » : pages illustrées avec de vrais dés |
@@ -82,7 +85,7 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
 | `js/histoire/riddle.js` | Règles des énigmes |
 | `js/interface/dialogue.js` | Boîte de dialogue, choix, saisie du nom |
 | `css/style.css` | Mise en page et animations : couleurs en haut du fichier |
-| `art/` | Illustrations : `personnages/`, `decor/`, `objets/`, `menu/` |
+| `art/` | Illustrations : `personnages/`, `decor/`, `objets/`, `menu/`, `trophees/` |
 | `tools/art.mjs` | Générateur des illustrations (inutile pour jouer) |
 | `tools/tests.html` | Tests des règles et des énigmes |
 
@@ -98,6 +101,7 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
 - **Nouvelle nuit** : écrire ses textes dans `js/histoire/textes.js`, créer `js/histoire/night5.js` sur le modèle des autres, l'ajouter à `scenes` dans `js/histoire/story.js`, puis l'enchaîner avec `goTo('nom')`.
 - **Nouveau niveau d'IA** : ajouter une fonction dans `AI` (`js/jeu/ai.js`) et une entrée dans `CONFIG.levels`. Le bouton apparaît tout seul dans le menu. `searchLevel(n)` crée une IA qui simule `n` coups.
 - **Variante de règles** : modifier `js/jeu/game.js`, puis ajouter un test dans `tools/tests.html`.
+- **Nouveau trophée** : ajouter une ligne dans `TROPHIES` (`js/trophees.js`) avec l'événement qui le déclenche, ses textes dans `trophees` (`js/histoire/textes.js`) et son dessin dans `tools/art.mjs`.
 - **Modifier un dessin ou la palette** : éditer `tools/art.mjs`, puis lancer `node tools/art.mjs`. Les couleurs sont dans `PALETTE`, celles des textes et des cadres dans `:root` de `css/style.css`.
 - **Nouvel adversaire** : dessiner son portrait dans `tools/art.mjs` (104 × 120 pixels, deux vues côte à côte), qui l'écrit dans `art/personnages/`, et donner son nom de fichier dans `CONFIG.levels` (`portrait`).
 - **Nouvelle page de règles** : ajouter un `<article class="page">` dans `#howto` (`index.html`) et, si besoin, une illustration dans `demos` (`js/interface/howto.js`).
