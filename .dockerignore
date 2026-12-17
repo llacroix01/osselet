@@ -1,0 +1,8 @@
+# Seuls les fichiers du jeu entrent dans l’image
+*
+!index.html
+!css
+!js
+!art
+!fonts
+**/.DS_Store

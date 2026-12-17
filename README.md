@@ -1,0 +1,83 @@
+# Osselet
+
+*La nuit, les morts misent leurs os.* Duel de dés en HTML/CSS/JS pur, sans dépendance ni build.
+
+## Direction artistique
+
+**Une gravure sur bois, dans un ossuaire, la nuit.** Tout est dessiné pour ce projet.
+
+- **Trait** : aplats, gros contour d'encre, ombres en coups de gouge. Jamais de dégradé ni de flou.
+- **Palette** : encre, bleu nuit, vert-de-gris, os, ocre. La rouille est réservée au danger.
+- **Objets** : les grilles sont des niches funéraires, les boîtes à dés des cercueils, les menus une pierre tombale et un placard imprimé.
+- **Personnages** : le fossoyeur (toi), Le Mousse, La Diseuse, Le Vieux Borgne.
+- **Police** : IM Fell English (licence libre OFL, voir `fonts/OFL.txt`).
+
+## Lancer
+
+```sh
+cd Osselet
+python3 -m http.server 8000
+```
+Puis ouvrir http://localhost:8000. Un serveur est nécessaire, car les modules ES ne se chargent pas en `file://`.
+
+Tests des règles : http://localhost:8000/tests.html
+
+## Publier
+
+- **GitHub Pages** : dans *Settings → Pages*, choisir la source **GitHub Actions** (une seule fois). Chaque `git push` sur `main` met ensuite le site à jour (`.github/workflows/pages.yml`).
+- **Docker** (en local ou chez un autre hébergeur, Pages n'exécute pas de conteneur) :
+  ```sh
+  docker build -t osselet .
+  docker run --rm -p 8080:80 osselet
+  ```
+  Puis ouvrir http://localhost:8080.
+
+## Règles
+
+- Chaque joueur a une grille de 3 colonnes × 3 cases.
+- À son tour, on lance un dé et on le pose dans une de ses colonnes non pleines.
+- Score d'une colonne : chaque valeur vaut `valeur × n × n`, où `n` est son nombre d'occurrences dans la colonne. Ainsi 4·4·2 = 18 et 4·4·4 = 36.
+- Poser un dé détruit tous les dés de même valeur dans la colonne adverse d'en face.
+- La partie se termine dès qu'une grille est pleine. Le plus haut total gagne.
+
+## Commandes
+
+| Où | Touches |
+|---|---|
+| Menus | ↑ ↓ naviguer · ← → modifier une option · Entrée valider · Échap retour |
+| En partie | ← → choisir la colonne · Entrée/Espace poser · 1 2 3 poser directement · Échap menu |
+| Partout | M couper ou remettre le son (ou la cloche, en haut à droite) |
+
+La souris marche partout : survol et clic.
+
+## Architecture
+
+| Fichier | Rôle |
+|---|---|
+| `js/config.js` | Constantes : taille de grille, faces, délais, niveaux d'IA et noms des adversaires |
+| `js/game.js` | Règles **pures** et état immuable (aucun DOM) |
+| `js/ai.js` | Stratégies d'IA : `easy` (hasard), `medium` (glouton), `hard` (expectimax sur 3 coups) |
+| `js/events.js` | Bus d'événements `on` / `emit` |
+| `js/audio.js` | Musique et bruitages, synthétisés en Web Audio (aucun fichier son) |
+| `js/ui.js` | Rendu des plateaux, animations des dés, souris et clavier en partie |
+| `js/howto.js` | Écran « Comment jouer » : pages illustrées avec de vrais dés |
+| `js/main.js` | Écrans (titre, comment jouer, fin), navigation au clavier, boucle de partie |
+| `css/style.css` | Mise en page et animations : couleurs en haut du fichier |
+| `art/*.svg` | Illustrations : décors, personnages, dés, logo |
+| `tools/art.mjs` | Générateur des illustrations (inutile pour jouer) |
+
+## Ajouter une fonctionnalité
+
+- **Modifier la musique ou un bruitage** : dans `js/audio.js`, la partition est dans `VERSE` et `BRIDGE`, les bruitages dans `sfx`. Les volumes sont dans `CONFIG.sound`.
+- **Stats, succès** : s'abonner aux événements sans toucher au reste.
+  ```js
+  import { on } from './events.js';
+  on('destroy', ({ count }) => stats.detruits += count);
+  ```
+  Événements disponibles : `start`, `roll`, `place`, `destroy`, `turn`, `gameOver`, et pour l'interface `menu`, `move`, `select`, `sound`.
+- **Nouveau niveau d'IA** : ajouter une fonction dans `AI` (`js/ai.js`) et une entrée dans `CONFIG.levels`. Le bouton apparaît tout seul dans le menu. `searchLevel(n)` crée une IA qui simule `n` coups.
+- **Variante de règles** : modifier `game.js`, puis ajouter un test dans `tests.html`.
+- **Modifier un dessin ou la palette** : éditer `tools/art.mjs`, puis lancer `node tools/art.mjs`. Les couleurs sont dans `C`, à reporter dans `:root` de `css/style.css`.
+- **Nouvel adversaire** : déposer son portrait dans `art/` et donner son nom de fichier dans `CONFIG.levels` (`portrait`).
+- **Nouvelle page de règles** : ajouter un `<article class="page">` dans `#howto` (`index.html`) et, si besoin, une illustration dans `demos` (`js/howto.js`).
+- **Nouveau mode de jeu** : ajouter son libellé dans `CONFIG.modes`, ce qui l'ajoute au menu titre, puis gérer son comportement dans `js/main.js` (`isAI`, noms des joueurs).

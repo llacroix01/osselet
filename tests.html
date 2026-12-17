@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Osselet : tests</title>
+  <style>
+    body { font-family: ui-monospace, monospace; background: #160d08; color: #ecdcb9; padding: 20px; }
+    .ok { color: #7cc47c; } .ko { color: #e0604a; }
+  </style>
+</head>
+<body>
+  <h1>Tests des règles</h1>
+  <ul id="out"></ul>
+  <script type="module">
+    import { createGame, withDie, placeDie, columnScore, scores, isOver, winner, validColumns } from './js/game.js';
+    import { AI } from './js/ai.js';
+
+    const out = document.getElementById('out');
+    let fails = 0;
+    function test(name, fn) {
+      const li = document.createElement('li');
+      try { fn(); li.className = 'ok'; li.textContent = '✔ ' + name; }
+      catch (e) { fails++; li.className = 'ko'; li.textContent = '✘ ' + name + ' : ' + e.message; }
+      out.appendChild(li);
+    }
+    const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`); };
+
+    // Construit un état à partir de grilles explicites
+    const make = (b0, b1, current = 0) => ({ ...createGame(current), boards: [b0, b1] });
+
+    test('score simple', () => eq(columnScore([1, 2, 3]), 6));
+    test('double : 4,4,2 → 18', () => eq(columnScore([4, 4, 2]), 18));
+    test('triple : 4,4,4 → 36', () => eq(columnScore([4, 4, 4]), 36));
+    test('colonne vide → 0', () => eq(columnScore([]), 0));
+
+    test('pose + destruction de plusieurs dés en face', () => {
+      const s = withDie(make([[], [], []], [[], [5, 5, 2], []]), 5);
+      const r = placeDie(s, 1);
+      eq(r.state.boards[0][1], [5]);
+      eq(r.state.boards[1][1], [2]);
+      eq(r.destroyed.count, 2);
+      eq(r.state.current, 1);
+    });
+
+    test('pas de destruction dans les autres colonnes', () => {
+      const s = withDie(make([[], [], []], [[3], [], [3]]), 3);
+      const r = placeDie(s, 1);
+      eq(r.state.boards[1], [[3], [], [3]]);
+    });
+
+    test('colonne pleine non jouable', () => {
+      const s = withDie(make([[1, 2, 3], [], []], [[], [], []]), 4);
+      eq(validColumns(s), [1, 2]);
+      let threw = false;
+      try { placeDie(s, 0); } catch { threw = true; }
+      eq(threw, true);
+    });
+
+    test('fin de partie dès qu\'une grille est pleine', () => {
+      const s = withDie(make([[1, 2, 3], [1, 2, 3], [1, 2]], [[6], [], []]), 6);
+      const r = placeDie(s, 2);
+      eq(isOver(r.state), true);
+      eq(scores(r.state), [21, 6]);
+      eq(winner(r.state), 0);
+    });
+
+    test('égalité', () => {
+      const s = make([[1, 2, 3], [1, 2, 3], [1, 2, 3]], [[6], [6], [6]]);
+      eq(winner(s), -1);
+    });
+
+    test('état immuable', () => {
+      const s = withDie(make([[], [], []], [[2], [], []]), 2);
+      placeDie(s, 0);
+      eq(s.boards, [[[], [], []], [[2], [], []]]);
+    });
+
+    test('IA moyenne : détruit le triple adverse', () => {
+      const s = withDie(make([[], [], []], [[], [], [6, 6, 6]], 0), 6);
+      eq(AI.medium(s), 2);
+    });
+
+    test('IA : parties complètes sans erreur', () => {
+      for (const level of Object.keys(AI)) {
+        for (let n = 0; n < 20; n++) {
+          let s = createGame(n % 2);
+          while (!isOver(s)) {
+            s = withDie(s, 1 + Math.floor(Math.random() * 6));
+            s = placeDie(s, AI[level](s)).state;
+          }
+        }
+      }
+    });
+
+    const h = document.createElement('h2');
+    h.textContent = fails ? `${fails} échec(s)` : 'Tous les tests passent';
+    h.className = fails ? 'ko' : 'ok';
+    document.body.appendChild(h);
+  </script>
+</body>
+</html>

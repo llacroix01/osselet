@@ -1,0 +1,451 @@
+/* Direction artistique : gravure sur bois, ossuaire de nuit.
+   Les illustrations sont dans art/ (générées par tools/art.mjs).
+   Règle d'or : des aplats et de l'encre, jamais de dégradé. */
+
+/* Les chiffres (U+30-39) sont exclus : ceux de la Fell, à l'ancienne, se lisent mal en score */
+@font-face { font-family: 'Fell'; unicode-range: U+20-2F, U+3A-2FFF; src: url('../fonts/fell.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Fell SC'; unicode-range: U+20-2F, U+3A-2FFF; src: url('../fonts/fell-sc.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  --ink: #111a24;
+  --night: #1f3140;
+  --slate: #30495a;
+  --moss: #4c8073;
+  --moss-light: #7fae98;
+  --bone: #ecdfbf;
+  --bone-dim: #bfae88;
+  --ochre: #dd9733;
+  --rust: #b9502f;
+
+  /* Unité commune : 1 % de la hauteur, limitée par la largeur */
+  --u: min(1vh, 2.1vw);
+  --cell: calc(var(--u) * 9.4);
+  --gap: calc(var(--u) * 0.9);
+  --table-h: calc(var(--u) * 25);
+
+  --font: 'Fell', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --font-sc: 'Fell SC', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font);
+  color: var(--bone);
+  background: var(--ink);
+  overflow: hidden;
+  user-select: none;
+}
+
+button { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+
+/* ===== Table de jeu ===== */
+.table {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template: 'p0 b1 p1' auto 'p0 mid p1' auto 'p0 b0 p1' auto / 1fr calc(var(--u) * 46) 1fr;
+  align-content: center;
+  justify-items: center;
+  padding-top: calc(var(--u) * 7);
+  background: var(--ink) url('../art/ossuaire.svg') center / cover;
+}
+
+body.in-menu .table { visibility: hidden; }
+
+.slab {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--table-h);
+  z-index: 1; /* cache le bas des bustes */
+  background: url('../art/table.svg') top center / auto 100% repeat-x;
+}
+
+.stele {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: calc(var(--u) * 48);
+  transform: translateX(-50%);
+  z-index: 1;
+  background: url('../art/stele.svg') top center / 100% auto no-repeat;
+}
+
+.side { display: contents; }
+#side-1 .board { grid-area: b1; }
+#side-0 .board { grid-area: b0; }
+.divider { grid-area: mid; }
+.board, .divider { position: relative; z-index: 2; }
+
+/* ----- Personnages ----- */
+.info {
+  position: absolute;
+  bottom: 0;
+  width: calc((100vw - var(--u) * 48) / 2);
+  height: 100%;
+}
+#side-0 .info { left: 0; }
+#side-1 .info { right: 0; }
+
+.figure {
+  position: absolute;
+  inset: calc(var(--u) * 10) 0 calc(var(--table-h) - var(--u) * 1);
+  transform-origin: bottom;
+  transform: translateY(5%);
+  filter: brightness(0.6);
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.35s;
+}
+
+.side.turn .figure { transform: none; filter: none; }
+
+.portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  transform-origin: bottom;
+  will-change: transform;
+  animation: breathe 3.6s ease-in-out infinite alternate;
+}
+
+#side-1 .portrait { animation-delay: -1.7s; }
+
+@keyframes breathe { to { transform: scale(1.012, 0.985); } }
+
+.side.hit .figure { animation: hit 0.5s; filter: none; }
+
+@keyframes hit {
+  15% { transform: translateX(-4%) rotate(-3deg); }
+  35% { transform: translateX(4%) rotate(3deg); }
+  55% { transform: translateX(-2%) rotate(-2deg); }
+  75% { transform: translateX(2%) rotate(1deg); }
+}
+
+/* ----- Sur la table : cercueil à dés, nom, score ----- */
+.plate {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: var(--table-h);
+  width: min(100%, calc(var(--u) * 38));
+  margin: auto;
+  padding: 0 calc(var(--u) * 1);
+  display: grid;
+  grid-template: auto 1fr / 1fr auto;
+  align-items: center;
+}
+
+.tray {
+  grid-column: 1 / -1;
+  aspect-ratio: 300 / 120;
+  display: grid;
+  place-items: center;
+  background: url('../art/cercueil.svg') center / contain no-repeat;
+}
+
+#side-1 .tray { transform: scaleX(-1); }
+
+.tray .die { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); }
+
+.name {
+  font-family: var(--font-sc);
+  font-size: calc(var(--u) * 3.6);
+  color: var(--bone-dim);
+  white-space: nowrap;
+}
+
+.side.turn .name { color: var(--ochre); }
+
+.total {
+  font-size: calc(var(--u) * 7);
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+/* ----- Grilles : niches funéraires ----- */
+.board { display: flex; gap: var(--gap); }
+
+.column { display: flex; flex-direction: column; align-items: center; }
+.bottom .column { flex-direction: column-reverse; }
+
+.cells { display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); }
+.top .cells { flex-direction: column-reverse; } /* l'adversaire remplit depuis le centre */
+
+.cell {
+  width: var(--cell);
+  height: var(--cell);
+  padding: 12% 11% 10%;
+  background: url('../art/niche.svg') center / 100% 100%;
+}
+
+.col-score {
+  font-size: calc(var(--u) * 3.5);
+  line-height: calc(var(--u) * 4.4);
+  font-variant-numeric: lining-nums;
+}
+
+.divider {
+  font-style: normal;
+  font-size: calc(var(--u) * 2.3);
+  line-height: calc(var(--u) * 3);
+  min-height: calc(var(--u) * 3);
+  color: var(--ochre);
+  white-space: nowrap;
+}
+
+/* Colonne visée : une bougie s'allume au fond des niches */
+.column.playable { cursor: pointer; }
+.column.cursor .cell { background-image: url('../art/niche-active.svg'); }
+.column.cursor .col-score { color: var(--ochre); }
+
+/* ===== Dés taillés dans l'os ===== */
+.die {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  /* En % du dé lui-même : les points suivent sa taille partout */
+  grid-template: repeat(3, 24%) / repeat(3, 24%);
+  place-content: center;
+  background: url('../art/de.svg') center / 100% 100%;
+}
+
+.pip { width: 78%; height: 78%; place-self: center; }
+.pip.on { background: var(--ink); border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%; }
+.pip.on:nth-child(even) { transform: rotate(70deg); }
+
+.die.x2 { background-image: url('../art/de-double.svg'); }
+.die.x3 { background-image: url('../art/de-triple.svg'); }
+
+.die.ghost { opacity: 0.55; animation: ghost 0.7s ease-in-out infinite alternate; }
+@keyframes ghost { to { opacity: 0.85; } }
+
+.die.rolling { animation: roll 550ms cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+
+@keyframes roll {
+  0%   { transform: translateY(-30px) rotate(-200deg) scale(0.6); opacity: 0; }
+  60%  { transform: translateY(4px) rotate(15deg) scale(1.05); opacity: 1; }
+  80%  { transform: translateY(-3px) rotate(-5deg); }
+  100% { transform: none; }
+}
+
+.die.drop { animation: drop 260ms ease-out; }
+
+@keyframes drop {
+  0%   { transform: scale(1.35) rotate(-12deg); opacity: 0; }
+  70%  { transform: scale(0.95); opacity: 1; }
+  100% { transform: none; }
+}
+
+/* Dé menacé : il tremble, cerclé de rouille */
+.die.threat { animation: threat 0.16s infinite alternate linear; }
+.die.threat::before {
+  content: '';
+  position: absolute;
+  inset: -5%;
+  border: calc(var(--u) * 0.5) solid var(--rust);
+  border-radius: 16% 12% 18% 13%;
+}
+@keyframes threat { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+
+.die.shatter { animation: shatter 450ms ease-in forwards; }
+
+.die.shatter::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  background: var(--ink);
+  clip-path: polygon(48% 0, 56% 0, 50% 24%, 62% 42%, 100% 34%, 64% 50%, 56% 66%, 70% 100%, 62% 100%, 46% 66%, 0 80%, 42% 56%, 50% 42%, 40% 24%);
+}
+
+@keyframes shatter {
+  0%   { transform: none; }
+  25%  { transform: scale(1.12) rotate(6deg); }
+  100% { transform: translateY(40%) scale(0.2) rotate(-40deg); opacity: 0; }
+}
+
+/* ===== Écrans ===== */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+#title, #howto { background: var(--night) url('../art/cimetiere.svg') center / cover; }
+#end { background: rgb(17 26 36 / 0.8); }
+
+#title {
+  grid-template-rows: calc(var(--u) * 39) auto 1fr;
+  align-items: end;
+}
+
+h1 { margin: 0; width: min(94vw, calc(var(--u) * 112)); }
+h1 img { display: block; width: 100%; will-change: transform; animation: hang 5s ease-in-out infinite alternate; }
+@keyframes hang { from { transform: rotate(-0.6deg); } to { transform: rotate(0.6deg); } }
+
+.tagline {
+  margin: calc(var(--u) * 1) 0 0;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 3);
+  font-size: calc(var(--u) * 3.1);
+  white-space: nowrap;
+  background: var(--ink);
+  clip-path: polygon(0 12%, 99% 0, 97.5% 50%, 100% 92%, 1% 100%, 2.5% 50%);
+}
+
+.tomb {
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 49);
+  margin-bottom: calc(var(--u) * -1.5);
+  padding-top: calc(var(--u) * 13.5);
+  background: url('../art/tombe.svg') bottom center / 100% 100% no-repeat;
+}
+
+.menu { display: flex; flex-direction: column; align-items: center; color: var(--ink); }
+
+.menu button {
+  min-width: calc(var(--u) * 35);
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 5);
+  font-size: calc(var(--u) * 3.3);
+  line-height: 1.25;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Élément choisi : bande d'encre découpée au couteau, un os de chaque côté */
+.menu button:focus {
+  outline: none;
+  color: var(--bone);
+  background:
+    url('../art/os.svg') left calc(var(--u) * 0.9) center / calc(var(--u) * 4) no-repeat,
+    url('../art/os.svg') right calc(var(--u) * 0.9) center / calc(var(--u) * 4) no-repeat,
+    var(--ink);
+  clip-path: polygon(0 8%, 60% 0, 100% 10%, 98.5% 55%, 100% 94%, 35% 100%, 1% 92%, 2% 45%);
+}
+
+/* Placard imprimé : règles et fin de partie */
+.placard {
+  width: min(96vw, 760px);
+  max-height: 98vh;
+  overflow: auto;
+  padding: 8px 14px 4px;
+  color: var(--ink);
+  border: 46px solid transparent;
+  border-image: url('../art/placard.svg') 48 fill / 46px;
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--font-sc);
+  font-weight: normal;
+  font-size: clamp(2.2rem, 7vh, 3.6rem);
+  line-height: 1;
+}
+
+.placard .menu { margin-top: 10px; }
+.placard .menu button { min-width: 280px; padding: 6px 48px; font-size: 1.4rem; }
+.placard .menu button:focus { background-size: 34px, 34px, auto; background-position: left 10px center, right 10px center, 0 0; }
+
+.page { min-height: 390px; display: flex; flex-direction: column; align-items: center; }
+.page h3 { margin: 12px 0 4px; font-family: var(--font-sc); font-weight: normal; font-size: 1.7rem; color: var(--rust); }
+.page p { max-width: 540px; margin: 0 0 14px; font-size: 1.15rem; line-height: 1.35; }
+
+.demo { display: flex; justify-content: center; align-items: center; gap: 24px; flex-wrap: wrap; }
+.fig { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.fig figcaption { font-size: 1.05rem; }
+.arrow { font-size: 2rem; }
+
+.mini-grid, .versus { display: flex; gap: 6px; }
+.versus { flex-direction: column; }
+.mini-col { display: flex; flex-direction: column; gap: 2px; }
+.mini-col.reverse { flex-direction: column-reverse; }
+.mini-cell { width: 44px; height: 44px; padding: 6px 5px 4px; background: url('../art/niche.svg') center / 100% 100%; }
+.mini-col.cursor .mini-cell { background-image: url('../art/niche-active.svg'); }
+.mini-tray { width: 150px; height: 60px; display: grid; place-items: center; background: url('../art/cercueil.svg') center / contain no-repeat; }
+.mini-tray .die { width: 34px; height: 34px; }
+
+.controls { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; text-align: left; font-size: 1.15rem; }
+kbd { display: inline-block; min-width: 1.9em; padding: 1px 8px; font: inherit; text-align: center; color: var(--bone); background: var(--ink); border-radius: 3px 5px 4px 6px; }
+
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.pager button { padding: 0 14px; font-size: 2.2rem; line-height: 1; background: none; border: none; cursor: pointer; }
+.pager button:hover { color: var(--rust); }
+.dots { display: flex; gap: 9px; }
+.dot { width: 11px; height: 11px; border: 2px solid var(--ink); border-radius: 52% 48% 45% 55%; }
+.dot.on { background: var(--ink); }
+
+.end-card { width: min(94vw, 520px); }
+#end-portrait { display: block; height: min(40vh, 340px); margin: 0 auto; border-bottom: 5px solid var(--ink); }
+#end-title { margin-top: 14px; }
+#end-detail { margin: 6px 0 0; font-size: 1.4rem; }
+
+/* ===== Bouton menu ===== */
+.icon-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  font-size: 1.3rem;
+  color: var(--ink);
+  background: url('../art/de.svg') center / 100% 100%;
+  border: none;
+  cursor: pointer;
+}
+.icon-btn:hover { background-image: url('../art/de-double.svg'); }
+body.in-menu .icon-btn:not(#sound-btn) { display: none; }
+
+/* Cloche : le son, accessible depuis tous les écrans */
+#sound-btn { right: 64px; z-index: 11; background-image: url('../art/cloche.svg'); }
+#sound-btn.muted { background-image: url('../art/cloche-muette.svg'); }
+body.in-menu #sound-btn { right: 12px; }
+
+/* ===== Écrans en hauteur (téléphone) ===== */
+@media (max-aspect-ratio: 1/1) {
+  :root { --cell: calc(var(--u) * 8.3); --table-h: calc(var(--u) * 12); }
+  .table { grid-template: 'p1' calc(var(--u) * 12) 'b1' auto 'mid' auto 'b0' auto 'p0' calc(var(--u) * 12) / 1fr; padding: 0; align-content: center; gap: calc(var(--u) * 0.6); }
+  .slab { display: none; }
+  .stele { background-position: top calc(var(--u) * -10) center; }
+  .info { position: relative; z-index: 2; width: calc(var(--u) * 38); display: flex; align-items: end; }
+  #side-1 .info { grid-area: p1; }
+  #side-0 .info { grid-area: p0; }
+  .figure { position: relative; inset: auto; flex: none; width: calc(var(--u) * 9.5); height: 100%; transform: none; }
+  .plate { position: relative; flex: 1; width: auto; grid-template: auto auto / auto 1fr; align-content: center; padding: 0 0 0 calc(var(--u) * 1); }
+  .tray { grid-area: 1 / 2 / 3 / 3; width: calc(var(--u) * 19); justify-self: end; }
+  .tray .die { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
+  .name { font-size: calc(var(--u) * 1.9); white-space: normal; line-height: 1; align-self: end; }
+  .total { font-size: calc(var(--u) * 5); align-self: start; }
+  .icon-btn { width: 36px; height: 36px; top: 6px; right: 6px; }
+  #sound-btn { right: 46px; }
+  body.in-menu #sound-btn { right: 6px; }
+  .tagline { font-size: calc(var(--u) * 2.6); }
+  .placard { border-width: 34px; border-image-width: 34px; padding: 4px; }
+  h2 { font-size: min(2.6rem, 9vw); white-space: nowrap; }
+  .demo { flex-wrap: nowrap; gap: 8px; }
+  .fig { align-content: start; }
+  .fig figcaption { max-width: 120px; font-size: 0.95rem; line-height: 1.15; }
+  .mini-cell { width: 38px; height: 38px; padding: 5px 4px 3px; }
+  .mini-tray { width: 100px; height: 40px; }
+  .mini-tray .die { width: 24px; height: 24px; }
+  .placard .menu button { min-width: 240px; }
+}
+
+/* Fenêtres peu hautes : le placard se resserre */
+@media (max-height: 720px) {
+  .page { min-height: 340px; }
+  .page p { margin-bottom: 8px; }
+  .mini-cell { width: 36px; height: 36px; padding: 5px 4px 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
