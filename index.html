@@ -17,6 +17,7 @@
     <div class="stele" aria-hidden="true"><i class="gaze"></i><i class="gaze"></i></div>
     <img id="vigil" src="art/bougie-0.svg" alt="">
     <button id="cards" class="hidden" title="Les cartes de la Diseuse (T)" aria-label="Les cartes de la Diseuse"><b></b><b></b><b></b><b></b></button>
+    <div id="letters" class="hidden" aria-label="Ce qu'il reste de ton nom"></div>
     <button id="epitaph" class="hidden" title="Lire l'épitaphe">
       <span>…disparu en mer</span>
       <span>le <b data-digit="3">3</b><b data-digit="1">1</b>·<b data-digit="5">5</b></span>
@@ -36,9 +37,15 @@
     <section class="side bottom" id="side-0">
       <div class="info">
         <div class="figure"><img class="portrait" alt=""></div>
-        <button id="sacrifice" class="hidden">S'arracher un os <kbd>R</kbd> <span class="left"></span></button>
+        <div id="tools">
+          <button id="blank" class="hidden"><span class="long">Montrer la&nbsp;</span><span class="short">carte blanche</span> <kbd>B</kbd></button>
+          <button id="cheat" class="hidden"><span class="long">Pousser le&nbsp;</span><span class="short">dé +1</span> <kbd>C</kbd> ×<span class="left"></span></button>
+          <button id="denounce" class="hidden">Dénoncer<span class="long">&nbsp;le Borgne</span> <kbd>D</kbd></button>
+          <button id="sacrifice" class="hidden"><span class="long">S'arracher un&nbsp;</span><span class="short">os</span> <kbd>R</kbd> <span class="left"></span></button>
+        </div>
         <div class="plate">
           <div class="tray"></div>
+          <div id="eye" class="hidden" title="L'œil de verre : ton prochain dé"><b></b></div>
           <img id="relic" class="hidden" src="art/plaque.svg" alt="Plaque d'Élie : protège d'une destruction" title="Plaque : protège d'une destruction par duel">
           <div class="name"></div>
           <div class="total">0</div>
@@ -50,16 +57,23 @@
 
   <!-- ===== Écran titre ===== -->
   <div class="screen" id="title">
+    <img class="rival" id="rival-you" src="art/fossoyeur.svg" alt="">
+    <img class="rival" id="rival-host" src="art/sacristain.svg" alt="">
     <h1><img src="art/logo.svg" alt="Osselet"></h1>
     <p class="tagline">La nuit, les morts misent leurs os.</p>
     <div class="tomb">
-      <nav class="menu">
-        <button data-action="story">La Nuit du Fossoyeur</button>
-        <button data-action="play">Partie rapide</button>
-        <button data-action="mode" class="option">Mode <span class="value">‹ <span id="opt-mode"></span> ›</span></button>
-        <button data-action="level" class="option" id="level-item">Niveau <span class="value">‹ <span id="opt-level"></span> ›</span></button>
+      <nav class="menu" id="main-menu">
+        <button data-action="story" class="story-item">La Nuit du Fossoyeur <small id="story-progress"></small></button>
+        <button data-action="quick">Partie rapide</button>
         <button data-action="sound" class="option">Son <span class="value">‹ <span id="opt-sound"></span> ›</span></button>
         <button data-action="howto">Comment jouer</button>
+      </nav>
+      <nav class="menu hidden" id="quick-menu" aria-label="Partie rapide">
+        <p class="menu-title">Partie rapide</p>
+        <button data-action="ai">Contre l'IA</button>
+        <button data-action="level" class="option">Niveau <span class="value">‹ <span id="opt-level"></span> ›</span></button>
+        <button data-action="duo">Deux joueurs</button>
+        <button data-action="back">Retour</button>
       </nav>
     </div>
   </div>
@@ -94,7 +108,7 @@
           <li><kbd>←</kbd> <kbd>→</kbd> choisir une colonne</li>
           <li><kbd>Entrée</kbd> poser le dé</li>
           <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> poser directement</li>
-          <li><kbd>R</kbd> s'arracher un os, <kbd>T</kbd> les cartes (histoire)</li>
+          <li>En mode histoire, chaque pouvoir affiche sa touche</li>
           <li><kbd>Échap</kbd> revenir au menu</li>
           <li><kbd>M</kbd> couper ou remettre le son</li>
         </ul>
@@ -125,17 +139,19 @@
   </div>
 
   <!-- ===== Histoire : trouvaille, tombe, dialogues ===== -->
-  <div id="find" class="hidden"><div class="plaque"><b>Élie</b><span>mousse · douze ans</span></div><div class="page"><b id="page-name"></b><span>inscrit le 2 nov.</span><span>mort le 3 nov.</span></div></div>
+  <div id="find" class="hidden"><div class="plaque"><b>Élie</b><span>mousse · douze ans</span></div><div class="page"><b id="page-name"></b><span>inscrit le 2 nov.</span><span>mort le 3 nov.</span></div><img class="piece" src="art/piece.svg" alt=""></div>
 
   <div class="screen hidden" id="grave">
     <div class="tomb">
       <p>Ci-gît</p>
       <p id="grave-name"></p>
       <p>fossoyeur</p>
-      <p class="verse">Il creusa toutes les tombes.<br>Celle-ci l'attendait.</p>
+      <p class="verse" id="grave-verse"></p>
       <div class="dust" aria-hidden="true"></div>
     </div>
   </div>
+
+  <div id="blackout" class="hidden"></div>
 
   <div id="dialogue" class="hidden" role="dialog" aria-live="polite">
     <img class="face" alt="">

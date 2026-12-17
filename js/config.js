@@ -9,12 +9,6 @@ export const CONFIG = {
   destroyDuration: 450,
   aiDelay: [600, 900],
 
-  // Modes de jeu (clé → libellé du menu)
-  modes: {
-    ai: "Contre l'IA",
-    '2p': '2 joueurs',
-  },
-
   // Volumes (0 à 1) et réglages proposés dans le menu
   sound: {
     music: 0.55,

@@ -15,7 +15,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const settings = { mode: 'ai', level: 'medium', sound: loadSound() };
 
 // Partie en cours : { names, portraits, level } (level absent = deux humains).
-// Le mode histoire y ajoute : first, roll, beforeInput, absorbs, afterPlay, onEnd.
+// Le mode histoire y ajoute : first, roll, beforeInput, absorbs, afterPlay, forfeit, onEnd.
 let match = null;
 let state = null;
 let gameId = 0; // invalide les tours asynchrones d'une partie abandonnée
@@ -54,7 +54,7 @@ function startGame(newMatch = quickMatch()) {
 
 async function nextTurn(id) {
   if (id !== gameId) return;
-  if (isOver(state)) return endGame();
+  if (isOver(state) || match.forfeit?.()) return endGame();
 
   const player = state.current;
   const die = match.roll?.(state) ?? rollDie();
@@ -119,7 +119,7 @@ function endGame() {
   const [a, b] = scores(state);
   const { names, portraits } = match;
   ui.setStatus('Partie terminée');
-  const outcome = w === -1 ? 'tie' : w === 1 && match.level ? 'lose' : 'win';
+  const outcome = match.forfeit?.() ? 'lose' : w === -1 ? 'tie' : w === 1 && match.level ? 'lose' : 'win';
   emit('gameOver', { winner: w, scores: [a, b], outcome });
   if (match.onEnd) return match.onEnd({ outcome, scores: [a, b] });
 
@@ -148,13 +148,20 @@ const table = {
   },
   resume: acceptInput,
   // Relance le dé en main : la nouvelle face est toujours différente
-  async reroll() {
-    const id = gameId;
-    const old = state.die;
+  reroll() {
     let die = match.roll?.(state) ?? rollDie();
-    while (die === old) die = rollDie();
+    while (die === state.die) die = rollDie();
+    return table.setDie(die);
+  },
+  die: () => state.die,
+  async setDie(die) {
+    const id = gameId;
     await throwDie(id, die);
     if (id === gameId) acceptInput();
+  },
+  setBoard(player, board) {
+    state = { ...state, boards: state.boards.map((b, p) => (p === player ? board : b)) };
+    ui.render(state);
   },
   showScreen,
   quit: openTitle,
@@ -165,10 +172,13 @@ const table = {
 const screens = [...document.querySelectorAll('.screen')];
 const howto = buildHowto($('#howto'));
 
+// Boutons utilisables d'un écran (l'écran-titre a deux menus, dont un seul visible)
+const menuItems = (screen) => [...screen.querySelectorAll('.menu:not(.hidden) button:not(.hidden)')];
+
 function showScreen(id) {
   screens.forEach((s) => s.classList.toggle('hidden', s.id !== id));
   document.body.classList.toggle('in-menu', id !== 'end');
-  $(`#${id} .menu button:not(.hidden)`)?.focus();
+  menuItems($(`#${id}`))[0]?.focus();
 }
 
 function hideScreens() {
@@ -183,7 +193,21 @@ function openTitle() {
   emit('menu');
   gameId++;
   ui.disableInput();
+  updateTitle();
+  toggleQuickMenu(false);
   showScreen('title');
+}
+
+// « Partie rapide » : un sous-menu gravé sur la même tombe
+function toggleQuickMenu(open) {
+  $('#main-menu').classList.toggle('hidden', open);
+  $('#quick-menu').classList.toggle('hidden', !open);
+  $(open ? '[data-action=ai]' : '[data-action=quick]').focus();
+}
+
+function startQuick(mode) {
+  settings.mode = mode;
+  startGame();
 }
 
 function openHowto() {
@@ -192,7 +216,7 @@ function openHowto() {
 }
 
 // Options du menu titre, modifiables avec ← → ou au clic
-const options = { mode: CONFIG.modes, level: CONFIG.levels, sound: CONFIG.sound.modes };
+const options = { level: CONFIG.levels, sound: CONFIG.sound.modes };
 
 function cycle(key, step) {
   const keys = Object.keys(options[key]);
@@ -223,7 +247,6 @@ function setSound(value) {
 const toggleMute = () => setSound(settings.sound === 'off' ? soundBeforeMute : 'off');
 
 function updateOptions() {
-  $('#opt-mode').textContent = CONFIG.modes[settings.mode];
   $('#opt-level').textContent = CONFIG.levels[settings.level].label;
   $('#opt-sound').textContent = CONFIG.sound.modes[settings.sound].label;
   const muted = settings.sound === 'off';
@@ -231,16 +254,25 @@ function updateOptions() {
   bell.classList.toggle('muted', muted);
   bell.setAttribute('aria-pressed', String(!muted));
   bell.title = muted ? 'Remettre le son (M)' : 'Couper le son (M)';
-  $('#level-item').classList.toggle('hidden', settings.mode !== 'ai');
+}
+
+// L'écran-titre suit l'histoire : qui s'est levé de table n'y attend plus
+function updateTitle() {
+  const { label, endings } = story.progress();
+  $('#story-progress').textContent = label;
+  $('#rival-you').classList.toggle('hidden', endings.includes('candle'));
+  $('#rival-host').classList.toggle('hidden', endings.includes('name'));
 }
 
 const actions = {
   story: () => story.start(),
-  play: () => startGame(),
+  quick: () => toggleQuickMenu(true),
+  ai: () => startQuick('ai'),
+  duo: () => startQuick('2p'),
+  back: () => toggleQuickMenu(false),
   replay: () => startGame(),
   howto: openHowto,
   title: openTitle,
-  mode: () => cycle('mode', 1),
   level: () => cycle('level', 1),
   sound: () => cycle('sound', 1),
   mute: toggleMute,
@@ -250,11 +282,11 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action], [data-page]');
   if (!btn) return;
   actions[btn.dataset.action]?.();
-  if (!['play', 'replay', 'story'].includes(btn.dataset.action)) emit('select');
+  if (!['ai', 'duo', 'replay', 'story'].includes(btn.dataset.action)) emit('select');
   // Sans quoi Entrée, en pleine partie, rappuierait sur la cloche
   if (btn.id === 'sound-btn') {
     btn.blur();
-    $('.screen:not(.hidden) .menu button')?.focus();
+    if (currentScreen()) menuItems(currentScreen())[0]?.focus();
   }
 });
 
@@ -286,7 +318,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  const items = [...screen.querySelectorAll('.menu button:not(.hidden)')];
+  const items = menuItems(screen);
   const focused = document.activeElement;
   const i = items.indexOf(focused);
   if (items.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -297,8 +329,12 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     cycle(focused.dataset.action, e.key === 'ArrowLeft' ? -1 : 1);
     emit('select');
-  } else if (e.key === 'Escape' && screen.id !== 'title') {
-    openTitle();
+  } else if (e.key === 'Escape') {
+    if (screen.id !== 'title') openTitle();
+    else if (!$('#quick-menu').classList.contains('hidden')) {
+      toggleQuickMenu(false);
+      emit('select');
+    }
   }
 });
 
@@ -315,4 +351,5 @@ initAudio(() => settings.sound);
 const story = initStory(table);
 updateOptions();
 seat(quickMatch());
+updateTitle();
 showScreen('title');

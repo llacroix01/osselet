@@ -185,9 +185,13 @@ export function createEngine(ctx) {
     },
     // Histoire
     voice(t, who) {
-      const f = { sacristain: 520, mousse: 1900, diseuse: 1250 }[who];
+      const f = { sacristain: 520, mousse: 1900, diseuse: 1250, borgne: 330 }[who];
       if (f) click(S, t, 0.22, f * rand(0.9, 1.12));
       else click(S, t, 0.08, 3600);
+    },
+    gust(t) {
+      burst(S, t, { f: 260, slide: 900, q: 0.8, gain: 0.5, dur: 0.5 });
+      burst(S, t + 0.3, { f: 900, slide: 220, q: 0.8, gain: 0.35, dur: 0.7 });
     },
     card(t) {
       burst(S, t, { f: 1800, slide: 4200, q: 0.8, gain: 0.35, dur: 0.12 });
@@ -370,7 +374,7 @@ export function initAudio(getMode) {
     play(outcome);
   });
   on('voice', (who) => play('voice', who));
-  for (const name of ['sacrifice', 'card', 'drawer', 'shield', 'farewell', 'dust', 'toll']) on(name, () => play(name));
+  for (const name of ['sacrifice', 'card', 'gust', 'drawer', 'shield', 'farewell', 'dust', 'toll']) on(name, () => play(name));
   on('sound', () => { unlock(); refresh(); });
 
   // Pour les vérifications depuis la console

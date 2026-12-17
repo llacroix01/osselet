@@ -300,10 +300,11 @@ h1 img { display: block; width: 100%; will-change: transform; animation: hang 5s
 }
 
 .tomb {
-  width: calc(var(--u) * 46);
-  height: calc(var(--u) * 49);
+  position: relative;
+  width: calc(var(--u) * 50);
+  height: calc(var(--u) * 53);
   margin-bottom: calc(var(--u) * -1.5);
-  padding-top: calc(var(--u) * 13.5);
+  padding-top: calc(var(--u) * 14);
   background: url('../art/tombe.svg') bottom center / 100% 100% no-repeat;
 }
 
@@ -319,6 +320,28 @@ h1 img { display: block; width: 100%; will-change: transform; animation: hang 5s
   border: none;
   cursor: pointer;
 }
+
+#title .menu button:not(.story-item) { padding-block: calc(var(--u) * 0.85); font-size: calc(var(--u) * 3.6); }
+
+/* L'histoire, en tête du menu, avec la nuit en cours */
+.menu .story-item {
+  min-width: calc(var(--u) * 41);
+  margin-bottom: calc(var(--u) * 0.9);
+  padding-block: calc(var(--u) * 0.7);
+  font-family: var(--font-sc);
+  font-size: calc(var(--u) * 3.3);
+  line-height: 1.1;
+}
+.story-item small { display: block; margin-top: calc(var(--u) * 0.2); font-family: var(--font); font-size: calc(var(--u) * 2.3); color: var(--rust); }
+.story-item:focus small { color: var(--ochre); }
+
+.menu-title { margin: 0 0 calc(var(--u) * 1.4); font-family: var(--font-sc); font-size: calc(var(--u) * 4); line-height: 1.1; color: var(--rust); }
+
+/* Les deux joueurs, de part et d'autre de la tombe (écrans larges) */
+.rival { display: none; position: absolute; bottom: calc(var(--u) * -3); height: calc(var(--u) * 59); transform-origin: bottom; animation: breathe 3.6s ease-in-out infinite alternate; pointer-events: none; }
+#rival-you { right: calc(50% + var(--u) * 24); }
+#rival-host { left: calc(50% + var(--u) * 24); animation-delay: -1.8s; }
+@media (min-aspect-ratio: 3/2) { .rival { display: block; } }
 
 /* Élément choisi : bande d'encre découpée au couteau, un os de chaque côté */
 .menu button:focus {
@@ -472,16 +495,23 @@ body.in-menu #sound-btn { right: 12px; }
 #cards .told.liar { color: var(--bone); background: var(--rust); text-decoration: line-through; }
 #cards:hover b { border-color: var(--moss-light); }
 
-/* Sacrifice : proposé seulement quand c'est à toi de poser */
-#sacrifice {
+/* Pouvoirs : proposés seulement quand c'est à toi de poser */
+#tools {
   display: none;
   position: absolute;
   z-index: 3;
   left: 50%;
   bottom: calc(var(--table-h) + var(--u) * 1.2);
   transform: translateX(-50%);
+  flex-direction: column;
   align-items: center;
-  gap: calc(var(--u) * 1);
+  gap: calc(var(--u) * 0.8);
+}
+#side-0.active #tools { display: flex; }
+#tools button {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
   padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4);
   font-size: calc(var(--u) * 2.6);
   white-space: nowrap;
@@ -491,8 +521,9 @@ body.in-menu #sound-btn { right: 12px; }
   clip-path: polygon(0 8%, 60% 0, 100% 10%, 98.5% 55%, 100% 94%, 35% 100%, 1% 92%, 2% 45%);
   cursor: pointer;
 }
-#side-0.active #sacrifice:not(.hidden) { display: flex; }
-#sacrifice:hover { background: var(--ochre); }
+#tools button:hover { background: var(--ochre); }
+#tools .long { margin-right: calc(var(--u) * -0.8); }
+#tools #denounce .long { margin: 0 0 0 calc(var(--u) * -0.8); }
 #sacrifice .left::after { content: ''; display: inline-block; width: calc(var(--u) * 3.4); height: calc(var(--u) * 1.5); margin-left: calc(var(--u) * 0.6); background: url('../art/os.svg') center / contain no-repeat; }
 
 #relic { position: absolute; right: calc(var(--u) * 1); bottom: calc(var(--table-h) - var(--u) * 5.2); height: calc(var(--u) * 4.4); transform: rotate(-6deg); }
@@ -542,17 +573,39 @@ body.in-menu #sound-btn { right: 12px; }
   background: url('../art/page.svg') center / contain no-repeat;
 }
 .page b { max-width: calc(var(--u) * 22); font-family: var(--font-sc); font-weight: normal; font-size: calc(var(--u) * 3.6); line-height: 1; overflow-wrap: anywhere; }
-.page i { font-style: normal; opacity: 0.25; }
+#find .piece { display: none; position: absolute; inset: 0; margin: auto; height: 100%; }
+#find[data-item='piece'] { background: none; }
+#find[data-item='piece'] .piece { display: block; }
+#find[data-item='piece'] :is(.plaque, .page) { display: none; }
+
+/* Lettres qui s'effacent : page, tombe et dernière nuit */
+:is(#page-name, #grave-name, #letters) i { font-style: normal; transition: opacity 2.2s ease-in; }
+:is(#page-name, #grave-name, #letters) .gone { opacity: 0.16; }
+#letters {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(var(--u) * 2.2);
+  transform: translateX(-50%);
+  font-family: var(--font-sc);
+  font-size: min(calc(var(--u) * 5.4), calc(var(--u) * 36 / var(--n, 5)));
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--bone);
+}
+
+/* L'œil de verre : le prochain dé au fond de la pupille */
+#eye { position: absolute; left: calc(var(--u) * 1); bottom: calc(var(--table-h) - var(--u) * 7.6); width: calc(var(--u) * 7); aspect-ratio: 1; display: grid; place-content: center; background: url('../art/oeil.svg') center / contain no-repeat; }
+#eye b { font-size: calc(var(--u) * 3); line-height: 1; color: var(--ochre); }
+
+#blackout { position: fixed; inset: 0; z-index: 11; background: var(--ink); }
 
 /* La tombe */
 #grave { align-items: end; }
 #grave .tomb { position: relative; width: calc(var(--u) * 78); height: calc(var(--u) * 86); margin-bottom: calc(var(--u) * -2); padding-top: calc(var(--u) * 21); color: var(--ink); }
 #grave p { margin: 0; font-size: calc(var(--u) * 3.6); line-height: 1.25; }
 #grave #grave-name { font-family: var(--font-sc); font-size: calc(var(--u) * 8); line-height: 1.1; overflow-wrap: anywhere; padding: 0 calc(var(--u) * 9); }
-#grave .verse { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3); }
-#grave-name i { font-style: normal; }
-#grave-name .fading { animation: fade-letter 2.4s ease-in forwards; }
-@keyframes fade-letter { to { opacity: 0.12; } }
+#grave .verse { white-space: pre-line; margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3); }
 #grave.clean .dust { display: none; }
 /* La poussière part en trois coups de manche */
 .dust { position: absolute; inset: 22% 13% 34%; background: var(--bone-dim); clip-path: polygon(3% 6%, 30% 0, 64% 5%, 97% 1%, 100% 34%, 96% 70%, 99% 96%, 66% 100%, 38% 95%, 4% 99%, 0 60%, 4% 30%); }
@@ -624,8 +677,14 @@ body.in-menu #sound-btn { right: 12px; }
   #epitaph b { font-size: calc(var(--u) * 3); }
   #cards { top: calc(var(--u) * 0.5); bottom: auto; gap: calc(var(--u) * 0.6); }
   #cards b { width: calc(var(--u) * 3.2); height: calc(var(--u) * 4.2); font-size: calc(var(--u) * 3); }
-  #sacrifice { bottom: calc(var(--u) * -4.2); font-size: calc(var(--u) * 2.2); }
-  #sacrifice kbd { display: none; }
+  #tools { flex-direction: row; bottom: calc(var(--u) * -4.2); gap: calc(var(--u) * 0.5); }
+  #tools button { font-size: calc(var(--u) * 2.1); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); }
+  #tools :is(kbd, .long) { display: none; }
+  #tools .short { display: inline-block; }
+  #tools .short::first-letter { text-transform: uppercase; }
+  #letters { top: calc(var(--u) * 0.8); bottom: auto; font-size: min(calc(var(--u) * 3.6), calc(var(--u) * 19 / var(--n, 5))); }
+  #eye { left: auto; right: calc(var(--u) * -0.6); bottom: calc(var(--u) * -0.4); width: calc(var(--u) * 4.6); }
+  #eye b { font-size: calc(var(--u) * 2); }
   #relic { right: auto; left: calc(var(--u) * -1); bottom: 0; height: calc(var(--u) * 2.8); }
   #grave .tomb { width: calc(var(--u) * 46); height: calc(var(--u) * 66); padding-top: calc(var(--u) * 20); margin-bottom: calc(var(--u) * 12); }
   #grave #grave-name { font-size: calc(var(--u) * 5.6); padding: 0 calc(var(--u) * 5.5); }
@@ -635,7 +694,10 @@ body.in-menu #sound-btn { right: 12px; }
   #dialogue .face { width: 64px; height: 92px; }
   #dialogue .speaker { font-size: 20px; }
   #dialogue .menu { flex-direction: column; align-items: center; }
+  #dialogue .menu button { max-width: 100%; white-space: normal; line-height: 1.15; }
   .tagline { font-size: calc(var(--u) * 2.6); }
+  #title .tomb { width: calc(var(--u) * 46); }
+  .menu .story-item { min-width: calc(var(--u) * 37); font-size: calc(var(--u) * 3); }
   .placard { border-width: 34px; border-image-width: 34px; padding: 4px; }
   h2 { font-size: min(2.6rem, 9vw); white-space: nowrap; }
   .demo { flex-wrap: nowrap; gap: 8px; }

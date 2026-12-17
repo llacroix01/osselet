@@ -12,9 +12,9 @@
   <h1>Tests des règles</h1>
   <ul id="out"></ul>
   <script type="module">
-    import { createGame, withDie, placeDie, columnScore, scores, isOver, winner, validColumns } from './js/game.js';
+    import { createGame, withDie, placeDie, columnScore, boardScore, rollDie, scores, isOver, winner, validColumns } from './js/game.js';
     import { AI } from './js/ai.js';
-    import { progress, solved, luckyRoll, dealCards } from './js/riddle.js';
+    import { progress, solved, luckyRoll, dealCards, cheat, honestDraft, DRAFTS, erasedLetters, LIVES } from './js/riddle.js';
 
     const out = document.getElementById('out');
     let fails = 0;
@@ -99,6 +99,37 @@
         const lies = cards.flatMap((c, k) => (c === dice[k] ? [] : [k]));
         eq(lies, [liar]);
         if (liar === 0 || cards.some((c) => !(c >= 1 && c <= 6))) throw new Error('carte invalide');
+      }
+    });
+
+    test('triche du Borgne : un seul dé change, et le score monte', () => {
+      eq(cheat([[6], [6], []]).board.flat().length, 2);
+      eq(boardScore(cheat([[6], [6], []]).board), 24);
+      eq(cheat([[], [], []]), null);
+      for (let i = 0; i < 300; i++) {
+        const board = [0, 1, 2].map(() => Array.from({ length: Math.floor(Math.random() * 4) }, () => rollDie()));
+        const t = cheat(board);
+        if (!t) continue;
+        const dice = board.flat().length;
+        eq([t.board.flat().length, t.without.flat().length], [dice, dice - 1]);
+        if (boardScore(t.board) <= boardScore(board)) throw new Error('triche inutile');
+        if (t.board.some((c) => c.length > 3)) throw new Error('colonne trop pleine');
+        const changed = [0, 1, 2].filter((c) => String(t.board[c]) !== String(board[c]));
+        eq([...t.cols].sort(), changed);
+      }
+    });
+
+    test('courants d\'air : le premier est toujours coupable', () => {
+      for (let i = 0; i < 100; i++) if (!DRAFTS.slice(1).includes(honestDraft())) throw new Error('tour invalide');
+    });
+
+    test('nom effacé : progressif, et entier seulement à la fin', () => {
+      for (let n = 1; n <= 14; n++) {
+        eq([erasedLetters(n, 0), erasedLetters(n, 1), erasedLetters(n, LIVES)], [0, 1, n]);
+        for (let h = 2; h < LIVES; h++) {
+          if (n > 1 && erasedLetters(n, h) < erasedLetters(n, h - 1)) throw new Error('une lettre revient');
+          if (n > 1 && erasedLetters(n, h) >= n) throw new Error('effacé trop tôt');
+        }
       }
     });
 

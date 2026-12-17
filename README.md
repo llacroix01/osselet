@@ -24,11 +24,12 @@ Tests des règles : http://localhost:8000/tests.html
 
 ## La Nuit du Fossoyeur (mode histoire)
 
-Deux nuits d'une dizaine de minutes : à chacune un duel, une énigme, une trouvaille et un choix.
+Quatre nuits : à chacune un duel, une règle de plus, une trouvaille et un choix. Trois fins, selon ce que l'on a gardé ou rendu.
 On ne quitte jamais la table. La nuit est sauvegardée à chaque scène, et le Sacristain se souvient du choix précédent.
 
 - Nuit 1 : Le Mousse et l'épitaphe. Nuit 2 : La Diseuse et ses cartes, dont une ment.
-- `js/night1.js`, `js/night2.js` : scénario et dialogues, une fonction par scène.
+- Nuit 3 : Le Vieux Borgne, qui triche quand la bougie vacille. Nuit 4 : Le Sacristain, et ton nom qui s'efface.
+- `js/night1.js` à `js/night4.js` : scénario et dialogues, une fonction par scène.
 - `js/stage.js` : outils communs aux nuits (personnages, sauvegarde, répliques, duel, sacrifice).
 - `js/story.js` : enchaînement des nuits, boutons et touches.
 - `js/dialogue.js` : boîte de dialogue, choix, saisie du nom.
@@ -58,7 +59,7 @@ On ne quitte jamais la table. La nuit est sauvegardée à chaque scène, et le S
 |---|---|
 | Menus | ↑ ↓ naviguer · ← → modifier une option · Entrée valider · Échap retour |
 | En partie | ← → choisir la colonne · Entrée/Espace poser · 1 2 3 poser directement · Échap menu |
-| Histoire | Entrée/Espace suite du dialogue · R s'arracher un os pour relancer le dé · T interroger les cartes |
+| Histoire | Entrée/Espace suite du dialogue · R s'arracher un os pour relancer le dé · T interroger les cartes · D dénoncer · C pousser le dé · B carte blanche |
 | Partout | M couper ou remettre le son (ou la cloche, en haut à droite) |
 
 La souris marche partout : survol et clic.
@@ -88,10 +89,10 @@ La souris marche partout : survol et clic.
   on('destroy', ({ count }) => stats.detruits += count);
   ```
   Événements disponibles : `start`, `roll`, `place`, `destroy`, `turn`, `gameOver`, et pour l'interface `menu`, `move`, `select`, `sound`.
-- **Nouvelle nuit** : créer `js/night3.js` sur le modèle des autres, l'ajouter à `scenes` dans `js/story.js`, puis l'enchaîner avec `goTo('nom')`.
+- **Nouvelle nuit** : créer `js/night5.js` sur le modèle des autres, l'ajouter à `scenes` dans `js/story.js`, puis l'enchaîner avec `goTo('nom')`.
 - **Nouveau niveau d'IA** : ajouter une fonction dans `AI` (`js/ai.js`) et une entrée dans `CONFIG.levels`. Le bouton apparaît tout seul dans le menu. `searchLevel(n)` crée une IA qui simule `n` coups.
 - **Variante de règles** : modifier `game.js`, puis ajouter un test dans `tests.html`.
 - **Modifier un dessin ou la palette** : éditer `tools/art.mjs`, puis lancer `node tools/art.mjs`. Les couleurs sont dans `C`, à reporter dans `:root` de `css/style.css`.
 - **Nouvel adversaire** : déposer son portrait dans `art/` et donner son nom de fichier dans `CONFIG.levels` (`portrait`).
 - **Nouvelle page de règles** : ajouter un `<article class="page">` dans `#howto` (`index.html`) et, si besoin, une illustration dans `demos` (`js/howto.js`).
-- **Nouveau mode de jeu** : ajouter son libellé dans `CONFIG.modes`, ce qui l'ajoute au menu titre, puis gérer son comportement dans `js/main.js` (`isAI`, noms des joueurs).
+- **Nouveau mode de jeu** : ajouter un bouton dans `#quick-menu` (`index.html`) et son action dans `js/main.js`, puis décrire la partie dans `quickMatch` (joueurs, niveau).

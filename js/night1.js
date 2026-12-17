@@ -2,7 +2,7 @@
 import { emit } from './events.js';
 import { RIDDLE, luckyRoll, progress, solved } from './riddle.js';
 import * as ui from './ui.js';
-import { $, save, table, goTo, line, lines, choose, pause, askName, candle, face, find, offer, offerBones, duel, toggle } from './stage.js';
+import { $, save, table, goTo, line, lines, choose, pause, askName, candle, face, find, offer, offerBones, duel, toggle, showGrave, playerName } from './stage.js';
 
 const markDigits = (found) =>
   document.querySelectorAll('#epitaph [data-digit]').forEach((d) => d.classList.toggle('lit', found.includes(Number(d.dataset.digit))));
@@ -151,7 +151,7 @@ export const night1 = {
       ui.seat(1, 'leaves');
       emit('farewell');
       await pause(2200);
-      await line('narrator', 'Il ne reste qu’une flaque d’eau de mer sur la chaise.');
+      await line('narrator', 'Il ne reste qu’une flaque d’eau de mer sur la chaise. Du doigt, il y a tracé trois lettres : A, U, G.');
     } else {
       await lines(
         ['mousse', 'Ah. Non, bien sûr. Je me trompe souvent.'],
@@ -174,12 +174,9 @@ export const night1 = {
       ['sacristain', 'La bougie baisse. Laissez-moi nettoyer avant que vous partiez.'],
       ['narrator', 'Il passe sa manche sur la pierre, lentement, là où la poussière est la plus épaisse.'],
     );
-    $('#grave-name').textContent = save.name;
-    const grave = $('#grave');
-    grave.classList.remove('dusted', 'clean');
-    table.showScreen('grave');
+    showGrave([playerName()], { dusty: true });
     await pause(900);
-    grave.classList.add('dusted');
+    $('#grave').classList.add('dusted');
     emit('dust');
     await pause(2600);
     emit('toll');

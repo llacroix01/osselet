@@ -615,3 +615,23 @@ function page() {
   svg('page', 260, 200, shape(d, C.bone, 6, m), { rough: 2 });
 }
 page();
+
+// Nuit 3 : la pièce du Sacristain et l'œil de verre
+function piece() {
+  let m = '';
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    m += gouge(130 + Math.cos(a) * 118, 130 + Math.sin(a) * 118, 130 + Math.cos(a) * (104 - (i % 2) * 5), 130 + Math.sin(a) * (104 - (i % 2) * 5), 4);
+  }
+  let o = shape(ellipse(130, 130, 118, 118), C.ochre, 8, m) + shape(ellipse(130, 130, 88, 88), C.ochre, 5);
+  o += p('M96 112L100 68Q130 60 160 68L164 112Z', C.ink) + p('M62 118Q130 98 198 118Q198 130 186 130Q130 114 74 130Q62 130 62 118Z', C.ink);
+  o += p('M84 190Q88 158 112 146L130 168L148 146Q172 158 176 190Q130 214 84 190Z', C.ink);
+  svg('piece', 260, 260, o, { rough: 2 });
+}
+
+function oeil() {
+  const m = hatch(20, 20, 160, 160, { angle: 60, step: 13, len: 30, width: 3, gap: 34 });
+  svg('oeil', 200, 200, shape(ellipse(100, 100, 88, 88), C.bone, 9, m, C.boneDim) + shape(ellipse(100, 100, 58, 58), C.moss, 7) + p(ellipse(100, 100, 42, 42), C.ink), { rough: 2 });
+}
+piece();
+oeil();

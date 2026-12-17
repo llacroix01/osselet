@@ -2,7 +2,7 @@
 import { emit } from './events.js';
 import { dealCards } from './riddle.js';
 import * as ui from './ui.js';
-import { $, save, table, goTo, line, lines, choose, pause, askName, candle, face, find, offer, offerBones, duel, tear, toggle } from './stage.js';
+import { $, save, table, goTo, line, lines, choose, pause, askName, candle, face, find, offer, offerBones, duel, tear, toggle, showGrave, fadedName, playerName } from './stage.js';
 
 const A_DIE = ['', 'un as', 'un deux', 'un trois', 'un quatre', 'un cinq', 'un six'];
 const RANK = ['La première', 'La deuxième', 'La troisième', 'La quatrième'];
@@ -17,12 +17,12 @@ const cardEls = [...document.querySelectorAll('#cards b')];
 
 export const night2 = {
   async seerIntro() {
-    goTo('seerIntro', { lost: 0, seer: null, caught: false });
+    goTo('seerIntro', { lost: 0, attempt: 0, seer: null, caught: false, card: false });
     candle(0);
     face('sacristain');
     await pause(500);
     await lines(
-      ['sacristain', `Deuxième nuit, ${save.name || 'Personne'}. Vous voyez, on s’y fait.`],
+      ['sacristain', `Deuxième nuit, ${playerName()}. Vous voyez, on s’y fait.`],
       ['sacristain', NEW_BONES[save.bones1]],
       ['sacristain', save.last === 'kept'
         ? 'Le petit cherche son nom sous les tables. Ce soir, je vous ai trouvé quelqu’un d’autre.'
@@ -78,8 +78,7 @@ export const night2 = {
       emit('drawer');
       await pause(900);
       toggle('cards', false);
-      const letters = [...(save.name || 'Personne')];
-      $('#page-name').replaceChildren(letters.slice(0, -1).join(''), Object.assign(document.createElement('i'), { textContent: letters.at(-1) }));
+      $('#page-name').replaceChildren(...fadedName(1));
       find('page');
       await lines(
         ['narrator', 'Une page arrachée au registre. Ton nom y est. Inscrit le 2 novembre. Mort le 3.'],
@@ -178,7 +177,7 @@ export const night2 = {
       ui.seat(1, 'leaves');
       emit('farewell');
       await pause(2200);
-      await line('narrator', 'Ses cartes sont restées sur la table. Toutes blanches.');
+      await line('narrator', 'Ses cartes sont restées sur la table. Toutes blanches, sauf deux : un U, un S.');
     } else {
       await lines(
         ['diseuse', 'J’en étais sûre. Encore cent ans, au moins.'],
@@ -186,11 +185,11 @@ export const night2 = {
         ['narrator', 'Elle te glisse une carte blanche. Elle sourit comme quelqu’un qui a tout son temps.'],
       );
     }
-    goTo('seerEnd', { seer: answer });
+    goTo('seerEnd', { seer: answer, card: answer === 'silent' });
   },
 
   async seerEnd() {
-    const name = save.name || 'Personne';
+    const name = playerName();
     ui.seat(1, 'arrives');
     face('sacristain');
     candle(2);
@@ -205,23 +204,21 @@ export const night2 = {
       ? `${typed}. Vous en jureriez ? La pierre, elle, hésite.`
       : 'Ce n’est pas ce que vous disiez la première nuit. Vous voyez. Cela commence.');
 
-    const letters = [...name];
-    const last = Object.assign(document.createElement('i'), { textContent: letters.at(-1) });
-    $('#grave-name').replaceChildren(letters.slice(0, -1).join(''), last);
-    $('#grave').classList.remove('dusted');
-    $('#grave').classList.add('clean');
-    table.showScreen('grave');
+    const letters = fadedName(0);
+    showGrave(letters);
     await pause(1400);
-    last.className = 'fading';
+    letters.at(-1).className = 'gone';
     emit('dust');
     await pause(2600);
     emit('toll');
     await pause(1200);
-    await lines(
-      ['sacristain', 'Une seule lettre. Vous ne remarquerez même pas.'],
-      ['sacristain', 'Demain, vous jouerez contre le Borgne. Il dit qu’il vous a déjà porté.'],
-    );
-    goTo('dawn', { bones2: save.lost, lost: 0 });
-    table.quit();
+    await line('sacristain', 'Une seule lettre. Vous ne remarquerez même pas.');
+    const answer = await choose('sacristain', 'Demain, vous jouerez contre le Borgne. Il dit qu’il vous a déjà porté.', {
+      again: 'Attendre demain',
+      leave: 'Se lever de table',
+    });
+    if (answer === 'leave') await line('sacristain', 'Encore ? Vos jambes, je vous l’ai dit, c’est une affaire classée.');
+    goTo('eyeIntro', { bones2: save.lost, lost: 0 });
+    if (answer === 'leave') table.quit();
   },
 };
