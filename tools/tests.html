@@ -12,9 +12,9 @@
   <h1>Tests des règles</h1>
   <ul id="out"></ul>
   <script type="module">
-    import { createGame, withDie, placeDie, columnScore, boardScore, rollDie, scores, isOver, winner, validColumns } from './js/game.js';
-    import { AI } from './js/ai.js';
-    import { progress, solved, luckyRoll, dealCards, cheat, honestDraft, DRAFTS, erasedLetters, LIVES } from './js/riddle.js';
+    import { createGame, withDie, placeDie, columnScore, boardScore, rollDie, scores, isOver, winner, validColumns } from '../js/jeu/game.js';
+    import { AI } from '../js/jeu/ai.js';
+    import { progress, solved, luckyRoll, dealCards, cheat, honestDraft, DRAFTS, erasedLetters, LIVES } from '../js/histoire/riddle.js';
 
     const out = document.getElementById('out');
     let fails = 0;

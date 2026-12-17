@@ -1,6 +1,6 @@
 // Stratégies d'IA. Chaque niveau est une fonction (state) => index de colonne.
 // Pour ajouter un niveau : ajouter une entrée ici et dans CONFIG.levels.
-import { CONFIG } from './config.js';
+import { CONFIG } from '../config.js';
 import { validColumns, placeDie, scores, isOver, winner, withDie, opponent } from './game.js';
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];

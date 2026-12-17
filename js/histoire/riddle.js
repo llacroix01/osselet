@@ -1,5 +1,5 @@
 // Énigmes du mode histoire. Règles pures (aucun accès au DOM).
-import { boardScore, isColumnFull, rollDie } from './game.js';
+import { boardScore, isColumnFull, rollDie } from '../jeu/game.js';
 
 // Nuit 1, l'épitaphe : réunir 3, 1 et 5 dans une même colonne, dans n'importe quel ordre
 export const RIDDLE = [3, 1, 5];

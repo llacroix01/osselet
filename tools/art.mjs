@@ -2,6 +2,19 @@
 // Usage : node tools/art.mjs   — inutile pour jouer, seulement pour modifier les dessins.
 import { writeFileSync, mkdirSync } from 'node:fs';
 
+// Rangement des dessins : un nouveau dessin doit être ajouté ici
+const FOLDERS = {
+  personnages: ['borgne', 'diseuse', 'mousse', 'sacristain', 'fossoyeur', 'fossoyeur-1', 'fossoyeur-2', 'fossoyeur-3'],
+  decor: ['cimetiere', 'ossuaire', 'stele', 'table', 'tombe', 'niche', 'niche-active'],
+  objets: ['de', 'de-double', 'de-triple', 'os', 'cercueil', 'bougie-0', 'bougie-1', 'bougie-2', 'tiroir', 'plaque', 'page', 'piece', 'oeil'],
+  menu: ['logo', 'placard', 'cloche', 'cloche-muette'],
+};
+function folderOf(name) {
+  const folder = Object.keys(FOLDERS).find((f) => FOLDERS[f].includes(name));
+  if (!folder) throw new Error(`Dossier inconnu pour « ${name} » : l'ajouter dans FOLDERS`);
+  return folder;
+}
+
 export const C = {
   ink: '#111a24',
   night: '#1f3140',
@@ -84,7 +97,7 @@ function svg(name, w, h, body, { rough = 3, stretch = false, bg = null } = {}) {
     ? `<filter id="r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${rough}" xChannelSelector="R" yChannelSelector="G"/></filter>`
     : '';
   const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${stretch ? ' preserveAspectRatio="none"' : ''}>${f}${bg ? `<rect width="${w}" height="${h}" fill="${bg}"/>` : ''}<g${rough ? ' filter="url(#r)"' : ''}>${body}</g></svg>`;
-  writeFileSync(new URL(`../art/${name}.svg`, import.meta.url), out);
+  writeFileSync(new URL(`../art/${folderOf(name)}/${name}.svg`, import.meta.url), out);
   console.log(name.padEnd(14), `${(out.length / 1024).toFixed(1)} Ko`);
 }
 
@@ -515,7 +528,7 @@ function bellIcon(name, muted) {
   svg(name, 100, 100, o, { rough: 1.5 });
 }
 
-mkdirSync(new URL('../art/', import.meta.url), { recursive: true });
+for (const folder of Object.keys(FOLDERS)) mkdirSync(new URL(`../art/${folder}/`, import.meta.url), { recursive: true });
 ossuary();
 stele();
 niche('niche', C.ink, hatch(0, 0, 100, 100, { angle: 0, step: 13, len: 22, width: 1.6, gap: 22 }), C.mossLight);

@@ -1,5 +1,5 @@
 // Boîte de dialogue : texte qui s'écrit, choix et saisie. Ne connaît rien du scénario.
-import { emit } from './events.js';
+import { emit } from '../events.js';
 
 const $ = (sel) => document.querySelector(sel);
 const box = $('#dialogue');
@@ -39,7 +39,7 @@ function open({ name = '', portrait = null, text, voice = 'narrator' }, whenType
   $('#dialogue .speaker').textContent = name;
   const img = $('#dialogue .face');
   img.classList.toggle('hidden', !portrait);
-  if (portrait) img.src = `art/${portrait}.svg`;
+  if (portrait) img.src = `art/personnages/${portrait}.svg`;
   extra.replaceChildren();
   type(text, voice, whenTyped);
 }

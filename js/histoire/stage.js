@@ -1,33 +1,30 @@
 // Ce que toutes les nuits partagent : personnages, sauvegarde, récit, duel, sacrifice.
 // Chaque nuit (night1.js, night2.js…) est un ensemble de scènes écrites avec ces outils.
-import { emit } from './events.js';
-import { rollDie } from './game.js';
+import { emit } from '../events.js';
+import { rollDie } from '../jeu/game.js';
 import { erasedLetters } from './riddle.js';
-import { say, ask, askText, close } from './dialogue.js';
-import * as ui from './ui.js';
+import { say, ask, askText, close } from '../interface/dialogue.js';
+import { commun, noms } from './textes.js';
+import * as ui from '../interface/ui.js';
 
 export const $ = (sel) => document.querySelector(sel);
 
 // ---------- Personnages ----------
+// Leurs noms sont dans textes.js
 const CAST = {
-  sacristain: { name: 'Le Sacristain', portrait: 'sacristain', voice: 'sacristain' },
-  mousse: { name: 'Le Mousse', portrait: 'mousse', voice: 'mousse' },
-  elie: { name: 'Élie', portrait: 'mousse', voice: 'mousse' },
-  diseuse: { name: 'La Diseuse', portrait: 'diseuse', voice: 'diseuse' },
-  odile: { name: 'Odile', portrait: 'diseuse', voice: 'diseuse' },
-  borgne: { name: 'Le Vieux Borgne', portrait: 'borgne', voice: 'borgne' },
-  gaspard: { name: 'Gaspard', portrait: 'borgne', voice: 'borgne' },
-  augustin: { name: 'Augustin', portrait: 'sacristain', voice: 'sacristain' },
+  sacristain: { portrait: 'sacristain', voice: 'sacristain' },
+  mousse: { portrait: 'mousse', voice: 'mousse' },
+  elie: { portrait: 'mousse', voice: 'mousse' },
+  diseuse: { portrait: 'diseuse', voice: 'diseuse' },
+  odile: { portrait: 'diseuse', voice: 'diseuse' },
+  borgne: { portrait: 'borgne', voice: 'borgne' },
+  gaspard: { portrait: 'borgne', voice: 'borgne' },
+  augustin: { portrait: 'sacristain', voice: 'sacristain' },
   narrator: {},
 };
+const speaker = (who) => ({ ...CAST[who], name: noms[who] });
 export const MAX_BONES = 3; // os que l'on peut s'arracher par nuit ; chacun a son portrait
 const gravedigger = () => (save.lost ? `fossoyeur-${save.lost}` : 'fossoyeur');
-
-const SACRIFICE = [
-  'Ton doigt vient sans effort, comme une racine dans la terre molle. Pas une goutte de sang.',
-  'La peau de ta mâchoire s’en va avec l’os. Tu ne sens rien. Personne ne fait de remarque.',
-  'Tu passes la main sur ton visage. Il n’y a plus de visage.',
-];
 
 // ---------- Sauvegarde ----------
 const KEY = 'osselet-prologue';
@@ -91,14 +88,20 @@ export function step(promise) {
   const mine = token;
   return promise.then((v) => (mine === token ? v : new Promise(() => {})));
 }
-export const line = (who, text) => step(say({ ...CAST[who], text }));
-export const choose = (who, text, choices) => step(ask({ ...CAST[who], text }, choices));
 export const pause = (ms) => step(new Promise((r) => setTimeout(r, ms)));
-export const askName = (text) =>
-  step(askText({ ...CAST.sacristain, text }, { label: 'Ton nom', placeholder: 'Ton nom', maxLength: 14 }));
-export async function lines(...list) {
-  for (const [who, text] of list) await line(who, text);
+
+const line = (who, text) => step(say({ ...speaker(who), text }));
+// Une réplique, ou plusieurs à la suite (formats décrits dans textes.js)
+export async function tell(...entries) {
+  for (const entry of entries) {
+    if (Array.isArray(entry[0])) await tell(...entry);
+    else await line(...entry);
+  }
 }
+// Une question ; renvoie la clé de la réponse
+export const choose = ({ qui, texte, reponses }) => step(ask({ ...speaker(qui), text: texte }, reponses));
+export const askName = (text) =>
+  step(askText({ ...speaker('sacristain'), text }, { label: commun.champNom, placeholder: commun.champNom, maxLength: 14 }));
 
 // ---------- Décor ----------
 const TOOLS = ['sacrifice', 'denounce', 'cheat', 'blank'];
@@ -106,18 +109,18 @@ const PROPS = [...TOOLS, 'epitaph', 'cards', 'letters', 'find', 'relic', 'eye', 
 export const actions = {}; // ce que font les boutons et touches du récit
 
 export const toggle = (id, visible) => $(`#${id}`).classList.toggle('hidden', !visible);
-export const candle = (stage) => { $('#vigil').src = `art/bougie-${stage}.svg`; };
+export const candle = (stage) => { $('#vigil').src = `art/objets/bougie-${stage}.svg`; };
 
 // Assoit quelqu'un en face, devant une table vide
 export function face(who) {
-  table.show(['Toi', CAST[who].name], [gravedigger(), CAST[who].portrait]);
+  table.show([noms.toi, noms[who]], [gravedigger(), CAST[who].portrait]);
   ui.spotlight(1);
   toggle('relic', save.plate);
   $('#relic').classList.remove('spent');
 }
 
 // Le nom du joueur, dont les `erased` dernières lettres ont pâli
-export const playerName = () => save.name || 'Personne';
+export const playerName = () => save.name || noms.inconnu;
 export function fadedName(erased, name = playerName()) {
   return [...name].map((letter, i, all) =>
     Object.assign(document.createElement('i'), { textContent: letter, className: i >= all.length - erased ? 'gone' : '' }));
@@ -130,7 +133,7 @@ export function readableName(hits = oldHits()) {
 }
 
 // La tombe. dusty : encore couverte de poussière
-export function showGrave(nodes, { dusty = false, verse = 'Il creusa toutes les tombes.\nCelle-ci l’attendait.' } = {}) {
+export function showGrave(nodes, { dusty = false, verse = commun.tombe } = {}) {
   $('#grave-name').replaceChildren(...nodes);
   $('#grave-verse').textContent = verse;
   $('#grave').classList.remove('dusted');
@@ -187,17 +190,16 @@ export function offerBones() {
 // Perd un os ; sans effet s'il n'en reste plus
 export async function tear() {
   if (save.lost >= MAX_BONES) return;
-  const text = SACRIFICE[save.lost];
+  const text = commun.sacrifices[save.lost];
   save.lost++;
   countBones();
   emit('sacrifice');
   ui.setPortrait(0, gravedigger());
   ui.react(0, 'hit');
   await pause(600);
-  await line('narrator', text);
+  await tell(text);
 }
 
-const FACES = ['Un as', 'Un deux', 'Un trois', 'Un quatre', 'Un cinq', 'Un six'];
 const CHEATS = 2; // coups d'ongle par duel
 
 // Le joueur a appris à tricher : `C` monte le dé d'une face
@@ -217,8 +219,7 @@ export function offerCheat(run) {
 function offerBlank() {
   toggle('blank', true);
   offer('blank', async () => {
-    const choices = Object.fromEntries(FACES.map((f, i) => [`face${i + 1}`, f]));
-    const answer = await choose('narrator', 'La carte est blanche. Qu’est-ce que le dé doit y lire ?', { ...choices, none: 'La garder' });
+    const answer = await choose(commun.carteBlanche);
     if (answer === 'none') return table.resume();
     save.card = false;
     toggle('blank', false);
@@ -247,7 +248,7 @@ export async function duel({ foe, level, verdict, roll, beforeInput, afterPlay, 
 
   const { outcome } = await step(
     table.duel({
-      names: ['Toi', CAST[foe].name],
+      names: [noms.toi, noms[foe]],
       portraits: [gravedigger(), CAST[foe].portrait],
       level,
       first: 0,
@@ -280,7 +281,7 @@ export async function duel({ foe, level, verdict, roll, beforeInput, afterPlay, 
       },
 
       async afterPlay(event) {
-        if (event.absorbed) await line('narrator', 'Le coup ricoche sur la plaque. Tes dés tiennent bon.');
+        if (event.absorbed) await tell(commun.plaqueRicoche);
         await afterPlay?.(event, run);
       },
     }),
@@ -289,7 +290,7 @@ export async function duel({ foe, level, verdict, roll, beforeInput, afterPlay, 
   for (const id of [...TOOLS, 'eye']) toggle(id, false);
   await pause(900);
   ui.spotlight(1);
-  await line('sacristain', verdict[outcome]);
+  await tell(verdict[outcome]);
   if (outcome === 'lose' && stakes) await tear();
   return outcome;
 }

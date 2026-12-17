@@ -1,13 +1,13 @@
 // Point d'entrée : écrans (titre, comment jouer, fin), boucle de partie,
 // branchement IA / UI / événements.
 import { CONFIG } from './config.js';
-import { createGame, rollDie, withDie, placeDie, isOver, winner, scores, validColumns, countInColumn } from './game.js';
-import { chooseColumn } from './ai.js';
+import { createGame, rollDie, withDie, placeDie, isOver, winner, scores, validColumns, countInColumn } from './jeu/game.js';
+import { chooseColumn } from './jeu/ai.js';
 import { emit } from './events.js';
-import * as ui from './ui.js';
-import { buildHowto } from './howto.js';
-import { initAudio } from './audio.js';
-import { initStory } from './story.js';
+import * as ui from './interface/ui.js';
+import { buildHowto } from './interface/howto.js';
+import { initAudio } from './interface/audio.js';
+import { initStory } from './histoire/story.js';
 
 const $ = (sel) => document.querySelector(sel);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -129,7 +129,7 @@ function endGame() {
   else title = `${names[w]} l'emporte`;
   $('#end-title').textContent = title;
   // Le vainqueur prend la pose (en cas d'égalité : l'adversaire, qui n'en revient pas)
-  $('#end-portrait').src = `art/${portraits[w === 0 ? 0 : 1]}.svg`;
+  $('#end-portrait').src = `art/personnages/${portraits[w === 0 ? 0 : 1]}.svg`;
   $('#end-detail').textContent = `${names[0]} ${a} · ${b} ${names[1]}`;
   showScreen('end');
 }

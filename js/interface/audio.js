@@ -1,7 +1,7 @@
 // Sons et musique, entièrement synthétisés (Web Audio) : aucun fichier à charger.
 // Ce module écoute le bus d'événements ; le reste du jeu ignore son existence.
-import { CONFIG } from './config.js';
-import { on } from './events.js';
+import { CONFIG } from '../config.js';
+import { on } from '../events.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];

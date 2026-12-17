@@ -6,7 +6,7 @@
 //   die: number | null,        // dé lancé en attente de placement
 //   turn: number,
 // }
-import { CONFIG } from './config.js';
+import { CONFIG } from '../config.js';
 
 const emptyBoard = () => Array.from({ length: CONFIG.columns }, () => []);
 

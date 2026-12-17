@@ -21,10 +21,10 @@ export const CONFIG = {
     },
   },
 
-  // Portrait des joueurs humains (fichiers art/<nom>.svg)
+  // Portrait des joueurs humains (fichiers art/personnages/<nom>.svg)
   portraits: ['fossoyeur', 'diseuse'],
 
-  // Niveaux d'IA : la clé doit exister dans AI (js/ai.js)
+  // Niveaux d'IA : la clé doit exister dans AI (js/jeu/ai.js)
   levels: {
     easy: { label: 'Facile', opponent: 'Le Mousse', portrait: 'mousse' },
     medium: { label: 'Moyen', opponent: 'La Diseuse', portrait: 'diseuse' },

@@ -1,8 +1,8 @@
 // Rendu des plateaux, animations des dés et entrées en partie.
 // N'utilise que l'API publique de game.js.
-import { CONFIG } from './config.js';
-import { emit } from './events.js';
-import { columnScore, boardScore, countInColumn, opponent } from './game.js';
+import { CONFIG } from '../config.js';
+import { emit } from '../events.js';
+import { columnScore, boardScore, countInColumn, opponent } from '../jeu/game.js';
 
 const PIPS = {
   1: [4],
@@ -138,12 +138,12 @@ function showThreat(player, col) {
 export function setPlayers(names, portraits) {
   sides.forEach((side, p) => {
     $('.name', side).textContent = names[p];
-    $('.portrait', side).src = `art/${portraits[p]}.svg`;
+    $('.portrait', side).src = `art/personnages/${portraits[p]}.svg`;
   });
 }
 
 export function setPortrait(player, portrait) {
-  $('.portrait', sides[player]).src = `art/${portrait}.svg`;
+  $('.portrait', sides[player]).src = `art/personnages/${portrait}.svg`;
 }
 
 export function setName(player, name) {
