@@ -354,7 +354,8 @@ function cemetery() {
 // ---------- Personnages ----------
 const PW = 420, PH = 620;
 
-function fossoyeur() {
+// lost = nombre d'os arrachés (0 à 3) : le fossoyeur devient peu à peu un squelette
+function fossoyeur(lost = 0) {
   let o = '';
   // Pelle sur l'épaule
   o += line('M92 130L176 630', C.ink, 26) + line('M92 130L176 630', C.boneDim, 13);
@@ -370,12 +371,18 @@ function fossoyeur() {
   let fm = '';
   for (let i = 0; i < 9; i++) fm += gouge(282, 268 + i * 11, 246 - i * 1.5, 286 + i * 10, 4.4, 3);
   for (let i = 0; i < 5; i++) fm += gouge(148, 290 + i * 12, 172, 298 + i * 11, 3.4);
-  o += shape(face, C.bone, 8, fm);
-  o += p('M140 220H290V268Q250 282 226 262L204 262Q180 282 142 268Z', C.ink); // ombre du chapeau
-  o += p(ellipse(184, 258, 6, 5) + ellipse(246, 258, 6, 5), C.ochre);
-  o += shape('M208 256C200 290 186 306 196 318Q214 330 232 316C240 304 226 290 224 256Z', C.bone, 6, gouge(232, 320, 222, 270, 6));
+  if (lost < 3) o += shape(face, C.bone, 8, fm);
+  else o += p('M180 330H248V410H180Z', C.ink) + at(214, 300, 1.5, skull({ sw: 5, eyes: C.ochre }));
+  if (lost < 3) o += p('M140 220H290V268Q250 282 226 262L204 262Q180 282 142 268Z', C.ink) + p(ellipse(184, 258, 6, 5) + ellipse(246, 258, 6, 5), C.ochre); // ombre du chapeau
+  if (lost < 3) o += shape('M208 256C200 290 186 306 196 318Q214 330 232 316C240 304 226 290 224 256Z', C.bone, 6, gouge(232, 320, 222, 270, 6));
   // Moustache tombante
-  o += shape('M214 324C190 318 166 330 152 384C176 372 190 356 214 350C238 356 254 372 278 384C264 330 238 318 214 324Z', C.boneDim, 7,
+  if (lost === 2) {
+    // Mâchoire à nu
+    let t = gouge(168, 350, 260, 350, 5, 5);
+    for (let x = 176; x <= 254; x += 11) t += gouge(x, 336, x, 366, 3.4);
+    o += shape('M152 326Q214 340 276 326C278 360 258 388 214 394C170 388 150 360 152 326Z', C.bone, 8, t);
+  }
+  if (lost < 2) o += shape('M214 324C190 318 166 330 152 384C176 372 190 356 214 350C238 356 254 372 278 384C264 330 238 318 214 324Z', C.boneDim, 7,
     [0, 1, 2, 3].map((i) => gouge(206 - i * 4, 332 + i * 4, 162 + i * 3, 374 - i * 4, 2.6, 6) + gouge(222 + i * 4, 332 + i * 4, 268 - i * 3, 374 - i * 4, 2.6, -6)).join(''));
   // Écharpe
   const sc = 'M132 382Q214 440 298 380L306 424Q216 486 124 426Z';
@@ -391,8 +398,9 @@ function fossoyeur() {
   o += p(rays(338, 520, 60, 128, 26, 7), C.ochre);
   o += line('M308 470Q338 408 368 470', C.ink, 9) + line('M308 470Q338 408 368 470', C.boneDim, 3);
   o += p('M300 476L338 450L376 476Z', C.moss, 8) + p('M306 480H370V566H306Z', C.ochre, 8) + p('M338 496C356 524 350 552 338 552C326 552 320 526 338 496Z', C.bone, 4) + line('M322 482V564M354 482V564', C.ink, 5) + p('M298 566H378V586H298Z', C.moss, 8);
-  o += shape('M316 428Q338 412 360 428L362 454Q338 464 314 454Z', C.bone, 7, gouge(328, 424, 326, 456, 4) + gouge(340, 422, 340, 458, 4) + gouge(351, 424, 353, 456, 4));
-  svg('fossoyeur', PW, PH, o, { rough: 4 });
+  if (lost) o += bone(318, 462, 312, 414, 12, C.bone, 8) + bone(360, 462, 366, 414, 12, C.bone, 8) + p(ellipse(339, 452, 7, 7), C.bone, 6); // il manque un doigt
+  else o += shape('M316 428Q338 412 360 428L362 454Q338 464 314 454Z', C.bone, 7, gouge(328, 424, 326, 456, 4) + gouge(340, 422, 340, 458, 4) + gouge(351, 424, 353, 456, 4));
+  svg(lost ? `fossoyeur-${lost}` : 'fossoyeur', PW, PH, o, { rough: 4 });
 }
 
 function mousse() {
@@ -528,3 +536,82 @@ borgne();
 svg('os', 60, 26, bone(13, 13, 47, 13, 11, C.ochre, 5), { rough: 1 });
 bellIcon('cloche', false);
 bellIcon('cloche-muette', true);
+
+// ---------- Prologue ----------
+// (dessinés en dernier : les tirages aléatoires des planches précédentes ne changent pas)
+
+// Le Sacristain : un manteau, des gants, un éteignoir, et rien sous le chapeau
+function sacristain() {
+  let o = '';
+  // Éteignoir à long manche
+  o += line('M352 60L330 640', C.ink, 22) + line('M352 60L330 640', C.ochre, 9);
+  o += shape('M352 18L396 128Q352 146 308 128Z', C.boneDim, 9, hatch(300, 20, 100, 120, { angle: 76, step: 11, len: 40, width: 4, gap: 10 }));
+  // Manteau à haut col
+  const coat = 'M36 640C40 470 84 390 150 350L270 350C336 390 380 470 384 640Z';
+  let c = '';
+  for (let i = 0; i < 15; i++) c += gouge(44 + i * 24, 640, 134 + i * 11, 400 + Math.abs(i - 7) * 8, 8, (i - 7) * 2);
+  o += shape(coat, C.slate, 9, c);
+  o += p('M118 150H302L292 372H128Z', C.ink, 8);
+  for (const m of [1, -1]) {
+    let g = '';
+    for (let i = 0; i < 8; i++) g += gouge(20 + i * 12, 420, 40 + i * 9, 250 + i * 12, 5);
+    o += `<g transform="translate(210 0) scale(${m} 1)">${shape('M0 424L26 372L84 214L118 250L112 396L40 452Z', C.moss, 9, g)}</g>`;
+  }
+  for (let y = 468; y < 640; y += 44) o += p(ellipse(210, y, 9, 9), C.ochre, 6);
+  // Chapeau plat à large bord
+  let h = '';
+  for (let i = 0; i < 17; i++) h += gouge(44 + i * 20.6, 190, 84 + i * 15.8, 158, 5);
+  o += shape('M118 160L128 66Q210 46 292 66L302 160Z', C.night, 9, hatch(210, 50, 100, 120, { angle: 82, step: 11, len: 50, width: 4, gap: 14 }));
+  o += p('M119 132Q210 148 301 132L303 166Q210 182 117 166Z', C.boneDim, 7);
+  o += shape('M22 176Q210 132 398 176Q400 202 372 204Q210 178 48 204Q20 202 22 176Z', C.night, 9, h);
+  // Trousseau de clés
+  o += line('M276 506a24 24 0 1 0 2 0', C.ink, 14) + line('M276 506a24 24 0 1 0 2 0', C.ochre, 6);
+  for (const [x, a] of [[262, 14], [282, -6], [298, -24]]) o += at(x, 548, 1, p('M-5 0H5V46H18V56H5V62H-5Z', C.ochre, 6), a);
+  // Bougie et mains gantées
+  o += candle(118, 520, 96, 30);
+  const glove = (x, y, m) => {
+    let f = '';
+    for (let i = 0; i < 4; i++) f += line(`M${-30 + i * 2} ${-24 + i * 17}Q4 ${-32 + i * 17} 26 ${-20 + i * 17}`, C.ink, 22) + line(`M${-30 + i * 2} ${-24 + i * 17}Q4 ${-32 + i * 17} 26 ${-20 + i * 17}`, C.bone, 12);
+    return `<g transform="translate(${x} ${y}) scale(${m} 1)">${shape('M-70 70L-58 26L-24 -34L4 -30L6 44L-30 66L-34 90Z', C.bone, 8, gouge(-60, 60, -30, 10, 5) + gouge(-46, 70, -20, 30, 4))}${f}</g>`;
+  };
+  o += glove(112, 500, 1) + glove(342, 420, -1);
+  svg('sacristain', PW, PH, o, { rough: 4 });
+}
+
+function vigil(stage) {
+  const h = [140, 84, 26][stage];
+  let o = candle(100, 270, h, 40);
+  for (const [x, l] of [[84, 0.5], [110, 0.75], [118, 0.35]]) o += p(`M${x - 5} ${268 - h}V${268 - h + h * l}a5 5 0 0 0 10 0V${268 - h}Z`, C.bone, 4);
+  o += shape('M40 268Q100 252 160 268L148 288Q100 300 52 288Z', C.moss, 7, hatch(40, 258, 130, 40, { step: 8, len: 30, width: 3, gap: 14 }));
+  svg(`bougie-${stage}`, 200, 300, o, { rough: 2.5 });
+}
+
+function plaque() {
+  const d = 'M14 12L246 8Q254 8 254 18L252 104Q252 112 244 112L16 110Q8 110 8 100L6 20Q6 12 14 12Z';
+  let m = '';
+  for (let i = 0; i < 12; i++) m += gouge(256, 14 + i * 8, 236 - (i % 3) * 6, 18 + i * 8, 3) + gouge(20 + i * 19, 114, 26 + i * 19, 103 - (i % 3) * 2, 3);
+  svg('plaque', 260, 120, shape(d, C.ochre, 6, m) + p([[22, 24], [238, 22], [22, 98], [238, 98]].map(([x, y]) => ellipse(x, y, 4, 4)).join(''), C.ink), { rough: 2 });
+}
+
+function drawer() {
+  let o = shape('M40 20H380L410 170H10Z', C.ink, 8, hatch(0, 0, 420, 180, { step: 14, len: 60, width: 3, gap: 26 }), C.night);
+  o += shape('M40 20L10 170V232L24 232L52 28Z', C.boneDim, 7) + shape('M380 20L410 170V232L396 232L368 28Z', C.boneDim, 7);
+  o += shape('M6 168H414V250H6Z', C.boneDim, 8, hatch(0, 160, 420, 100, { angle: 2, step: 11, len: 70, width: 3, gap: 22 }));
+  o += bone(182, 210, 238, 210, 15, C.bone, 8);
+  svg('tiroir', 420, 260, o, { rough: 2.5 });
+}
+
+sacristain();
+for (const lost of [1, 2, 3]) fossoyeur(lost);
+for (const stage of [0, 1, 2]) vigil(stage);
+plaque();
+drawer();
+
+// Nuit 2 : page arrachée au registre
+function page() {
+  let d = 'M12 10L248 6L252 190L244 182L232 194L218 184L204 196L188 186L170 197L152 185L136 195L118 186L100 197L82 187L66 196L48 185L32 195L20 186L8 192Z';
+  let m = '';
+  for (let i = 0; i < 9; i++) m += gouge(252, 16 + i * 18, 232 - (i % 3) * 6, 20 + i * 18, 3);
+  svg('page', 260, 200, shape(d, C.bone, 6, m), { rough: 2 });
+}
+page();

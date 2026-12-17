@@ -14,6 +14,7 @@
   <script type="module">
     import { createGame, withDie, placeDie, columnScore, scores, isOver, winner, validColumns } from './js/game.js';
     import { AI } from './js/ai.js';
+    import { progress, solved, luckyRoll, dealCards } from './js/riddle.js';
 
     const out = document.getElementById('out');
     let fails = 0;
@@ -78,6 +79,27 @@
     test('IA moyenne : détruit le triple adverse', () => {
       const s = withDie(make([[], [], []], [[], [], [6, 6, 6]], 0), 6);
       eq(AI.medium(s), 2);
+    });
+
+    test('énigme : 3, 1 et 5 dans n\'importe quel ordre', () => {
+      eq(solved([[5, 3, 1], [], []]), true);
+      eq(solved([[3], [1], [5]]), false);
+      eq(solved([[3, 3, 1], [1, 5, 2], []]), false);
+      eq(progress([[3, 2], [1, 5], [3]]), [1, 5]);
+    });
+
+    test('énigme : le dé aidé donne un chiffre manquant', () => {
+      for (let i = 0; i < 50; i++) eq(luckyRoll([[3, 1], [6], []], 1), 5);
+      for (let i = 0; i < 50; i++) if (![1, 2, 3, 4, 5, 6].includes(luckyRoll([[], [], []], 1))) throw new Error('dé invalide');
+    });
+
+    test('cartes : une seule ment, jamais la première', () => {
+      for (let i = 0; i < 500; i++) {
+        const { cards, dice, liar } = dealCards();
+        const lies = cards.flatMap((c, k) => (c === dice[k] ? [] : [k]));
+        eq(lies, [liar]);
+        if (liar === 0 || cards.some((c) => !(c >= 1 && c <= 6))) throw new Error('carte invalide');
+      }
     });
 
     test('IA : parties complètes sans erreur', () => {

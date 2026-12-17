@@ -7,38 +7,46 @@ import { emit } from './events.js';
 import * as ui from './ui.js';
 import { buildHowto } from './howto.js';
 import { initAudio } from './audio.js';
+import { initStory } from './story.js';
 
 const $ = (sel) => document.querySelector(sel);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const settings = { mode: 'ai', level: 'medium', sound: loadSound() };
+
+// Partie en cours : { names, portraits, level } (level absent = deux humains).
+// Le mode histoire y ajoute : first, roll, beforeInput, absorbs, afterPlay, onEnd.
+let match = null;
 let state = null;
-let names = [];
-let portraits = [];
 let gameId = 0; // invalide les tours asynchrones d'une partie abandonnée
 let busy = false;
 
-const isAI = (player) => settings.mode === 'ai' && player === 1;
+const isAI = (player) => Boolean(match.level) && player === 1;
 
 // ---------- Partie ----------
 
-function seatPlayers() {
+function quickMatch() {
+  if (settings.mode !== 'ai') return { names: ['Joueur 1', 'Joueur 2'], portraits: CONFIG.portraits };
   const foe = CONFIG.levels[settings.level];
-  const ai = settings.mode === 'ai';
-  names = ai ? ['Toi', foe.opponent] : ['Joueur 1', 'Joueur 2'];
-  portraits = ai ? [CONFIG.portraits[0], foe.portrait] : CONFIG.portraits;
-  ui.setPlayers(names, portraits);
+  return { names: ['Toi', foe.opponent], portraits: [CONFIG.portraits[0], foe.portrait], level: settings.level };
 }
 
-function startGame() {
+// Installe les joueurs devant une table vide
+function seat(newMatch) {
   gameId++;
-  busy = false;
-  seatPlayers();
-  state = createGame(Math.random() < 0.5 ? 0 : 1);
+  busy = true;
+  match = newMatch;
+  state = createGame(match.first ?? (Math.random() < 0.5 ? 0 : 1));
+  ui.setPlayers(match.names, match.portraits);
   ui.disableInput();
   ui.clearTray(0);
   ui.clearTray(1);
+  ui.setStatus('');
   ui.render(state);
+}
+
+function startGame(newMatch = quickMatch()) {
+  seat(newMatch);
   hideScreens();
   emit('start', { settings, state });
   nextTurn(gameId);
@@ -49,24 +57,35 @@ async function nextTurn(id) {
   if (isOver(state)) return endGame();
 
   const player = state.current;
-  const die = rollDie();
-  state = withDie(state, die);
-  ui.setStatus(`${names[player]} lance…`);
-  emit('roll', { player, die });
-  await ui.showRoll(player, die);
+  const die = match.roll?.(state) ?? rollDie();
+  await throwDie(id, die);
   if (id !== gameId) return;
 
   if (isAI(player)) {
-    ui.setStatus(`${names[player]} réfléchit…`);
+    ui.setStatus(`${match.names[player]} réfléchit…`);
     const [min, max] = CONFIG.aiDelay;
     await wait(min + Math.random() * (max - min));
     if (id !== gameId) return;
-    await play(id, chooseColumn(settings.level, state));
+    await play(id, chooseColumn(match.level, state));
   } else {
-    ui.setStatus(settings.mode === 'ai' ? 'À toi de poser' : `${names[player]}, à toi de poser`);
-    busy = false;
-    ui.enableInput(player, validColumns(state, player));
+    await match.beforeInput?.();
+    if (id === gameId) acceptInput();
   }
+}
+
+async function throwDie(id, die) {
+  const player = state.current;
+  state = withDie(state, die);
+  ui.setStatus(`${match.names[player]} lance…`);
+  emit('roll', { player, die });
+  await ui.showRoll(player, die);
+}
+
+function acceptInput() {
+  const player = state.current;
+  ui.setStatus(match.level ? 'À toi de poser' : `${match.names[player]}, à toi de poser`);
+  busy = false;
+  ui.enableInput(player, validColumns(state, player));
 }
 
 async function play(id, col) {
@@ -80,29 +99,33 @@ async function play(id, col) {
   const count = countInColumn(result.afterPlace.boards[placed.player][col], placed.value);
   emit('place', { ...placed, count });
 
-  if (destroyed.count > 0) {
+  const absorbed = destroyed.count > 0 && Boolean(match.absorbs?.(destroyed));
+  if (destroyed.count > 0 && !absorbed) {
     emit('destroy', destroyed);
     ui.react(destroyed.player, 'hit');
     await ui.shatter(destroyed);
     if (id !== gameId) return;
   }
 
-  state = result.state;
+  state = absorbed ? { ...result.state, boards: result.afterPlace.boards } : result.state;
   ui.render(state);
   emit('turn', state);
+  await match.afterPlay?.({ placed, destroyed, absorbed, state });
   nextTurn(id);
 }
 
 function endGame() {
   const w = winner(state);
   const [a, b] = scores(state);
+  const { names, portraits } = match;
   ui.setStatus('Partie terminée');
-  const outcome = w === -1 ? 'tie' : w === 1 && settings.mode === 'ai' ? 'lose' : 'win';
+  const outcome = w === -1 ? 'tie' : w === 1 && match.level ? 'lose' : 'win';
   emit('gameOver', { winner: w, scores: [a, b], outcome });
+  if (match.onEnd) return match.onEnd({ outcome, scores: [a, b] });
 
   let title;
   if (w === -1) title = 'Égalité';
-  else if (settings.mode === 'ai') title = w === 0 ? 'Victoire' : 'Défaite';
+  else if (match.level) title = w === 0 ? 'Victoire' : 'Défaite';
   else title = `${names[w]} l'emporte`;
   $('#end-title').textContent = title;
   // Le vainqueur prend la pose (en cas d'égalité : l'adversaire, qui n'en revient pas)
@@ -111,6 +134,32 @@ function endGame() {
   showScreen('end');
 }
 
+// Ce que le mode histoire peut faire de la table
+const table = {
+  show(names, portraits) {
+    seat({ names, portraits, first: 0 });
+    hideScreens();
+  },
+  duel: (options) => new Promise((onEnd) => startGame({ ...options, onEnd })),
+  canAct: () => !busy && !currentScreen() && !isAI(state.current),
+  pause() {
+    busy = true;
+    ui.disableInput();
+  },
+  resume: acceptInput,
+  // Relance le dé en main : la nouvelle face est toujours différente
+  async reroll() {
+    const id = gameId;
+    const old = state.die;
+    let die = match.roll?.(state) ?? rollDie();
+    while (die === old) die = rollDie();
+    await throwDie(id, die);
+    if (id === gameId) acceptInput();
+  },
+  showScreen,
+  quit: openTitle,
+};
+
 // ---------- Écrans ----------
 
 const screens = [...document.querySelectorAll('.screen')];
@@ -118,7 +167,7 @@ const howto = buildHowto($('#howto'));
 
 function showScreen(id) {
   screens.forEach((s) => s.classList.toggle('hidden', s.id !== id));
-  document.body.classList.toggle('in-menu', id === 'title' || id === 'howto');
+  document.body.classList.toggle('in-menu', id !== 'end');
   $(`#${id} .menu button:not(.hidden)`)?.focus();
 }
 
@@ -186,8 +235,9 @@ function updateOptions() {
 }
 
 const actions = {
-  play: startGame,
-  replay: startGame,
+  story: () => story.start(),
+  play: () => startGame(),
+  replay: () => startGame(),
   howto: openHowto,
   title: openTitle,
   mode: () => cycle('mode', 1),
@@ -200,7 +250,7 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action], [data-page]');
   if (!btn) return;
   actions[btn.dataset.action]?.();
-  if (btn.dataset.action !== 'play' && btn.dataset.action !== 'replay') emit('select');
+  if (!['play', 'replay', 'story'].includes(btn.dataset.action)) emit('select');
   // Sans quoi Entrée, en pleine partie, rappuierait sur la cloche
   if (btn.id === 'sound-btn') {
     btn.blur();
@@ -219,6 +269,7 @@ document.addEventListener('focusin', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.target.matches?.('input') && e.key !== 'Escape') return;
   if (e.key.toLowerCase() === 'm' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) return toggleMute();
 
   const screen = currentScreen();
@@ -238,7 +289,7 @@ document.addEventListener('keydown', (e) => {
   const items = [...screen.querySelectorAll('.menu button:not(.hidden)')];
   const focused = document.activeElement;
   const i = items.indexOf(focused);
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+  if (items.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     e.preventDefault();
     const step = e.key === 'ArrowDown' ? 1 : -1;
     items[(i + step + items.length) % items.length].focus();
@@ -246,7 +297,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     cycle(focused.dataset.action, e.key === 'ArrowLeft' ? -1 : 1);
     emit('select');
-  } else if (e.key === 'Escape' && screen.id === 'end') {
+  } else if (e.key === 'Escape' && screen.id !== 'title') {
     openTitle();
   }
 });
@@ -261,7 +312,7 @@ ui.init({
 });
 
 initAudio(() => settings.sound);
+const story = initStory(table);
 updateOptions();
-ui.render(createGame());
-seatPlayers();
+seat(quickMatch());
 showScreen('title');

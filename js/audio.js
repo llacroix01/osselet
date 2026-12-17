@@ -183,6 +183,40 @@ export function createEngine(ctx) {
       tone(S, t, { f: 110, slide: 38, gain: 0.55, dur: 0.35 });
       for (let i = 0; i < 5 + count * 3; i++) click(S, t + 0.14 + rand(0, 0.45), rand(0.12, 0.4));
     },
+    // Histoire
+    voice(t, who) {
+      const f = { sacristain: 520, mousse: 1900, diseuse: 1250 }[who];
+      if (f) click(S, t, 0.22, f * rand(0.9, 1.12));
+      else click(S, t, 0.08, 3600);
+    },
+    card(t) {
+      burst(S, t, { f: 1800, slide: 4200, q: 0.8, gain: 0.35, dur: 0.12 });
+      click(S, t + 0.1, 0.5, 1500);
+    },
+    sacrifice(t) {
+      for (let i = 0; i < 4; i++) click(S, t + i * 0.05, 0.4 + i * 0.15, 700 + i * 120);
+      burst(S, t + 0.22, { f: 2600, slide: 350, q: 0.7, gain: 0.8, dur: 0.2 });
+      thud(S, t + 0.24, 0.7);
+      tone(S, t + 0.3, { f: hz(50), gain: 0.16, dur: 1.6, type: 'triangle' });
+    },
+    drawer(t) {
+      click(S, t, 0.9, 800);
+      for (let x = 0.15; x < 0.75; x += 0.045) burst(S, t + x, { f: rand(260, 480), q: 3, gain: 0.3, dur: 0.06 });
+      thud(S, t + 0.8, 0.8);
+      [69, 73, 76].forEach((m, i) => musicBox(S, t + 1 + i * 0.16, m, 1));
+    },
+    shield(t) {
+      thud(S, t, 0.5);
+      for (const r of [1, 2.76, 5.4]) tone(S, t, { f: 880 * r, gain: 0.16 / r, dur: 1.1 });
+    },
+    farewell(t) {
+      [74, 77, 81, 86].forEach((m, i) => musicBox(S, t + i * 0.32, m, 0.9));
+      burst(S, t, { f: 300, slide: 1400, q: 0.8, gain: 0.16, dur: 2 });
+    },
+    dust(t) {
+      for (let i = 0; i < 3; i++) burst(S, t + i * 0.75, { f: 1500, slide: 3200, q: 0.6, gain: 0.2, dur: 0.6 });
+    },
+    toll: (t) => { bell(S, t, 38, 1.8); bell(S, t + 0.02, 39, 0.7); },
     win(t) {
       [62, 65, 69, 74, 77, 81].forEach((m, i) => boneKey(S, t + i * 0.11, m, 1.1));
       [62, 66, 69, 74].forEach((m) => musicBox(S, t + 0.75, m + 12, 0.9)); // tierce majeure finale
@@ -335,6 +369,8 @@ export function initAudio(getMode) {
     engine?.duckFor(3);
     play(outcome);
   });
+  on('voice', (who) => play('voice', who));
+  for (const name of ['sacrifice', 'card', 'drawer', 'shield', 'farewell', 'dust', 'toll']) on(name, () => play(name));
   on('sound', () => { unlock(); refresh(); });
 
   // Pour les vérifications depuis la console

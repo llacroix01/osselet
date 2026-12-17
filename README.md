@@ -22,6 +22,18 @@ Puis ouvrir http://localhost:8000. Un serveur est nécessaire, car les modules E
 
 Tests des règles : http://localhost:8000/tests.html
 
+## La Nuit du Fossoyeur (mode histoire)
+
+Deux nuits d'une dizaine de minutes : à chacune un duel, une énigme, une trouvaille et un choix.
+On ne quitte jamais la table. La nuit est sauvegardée à chaque scène, et le Sacristain se souvient du choix précédent.
+
+- Nuit 1 : Le Mousse et l'épitaphe. Nuit 2 : La Diseuse et ses cartes, dont une ment.
+- `js/night1.js`, `js/night2.js` : scénario et dialogues, une fonction par scène.
+- `js/stage.js` : outils communs aux nuits (personnages, sauvegarde, répliques, duel, sacrifice).
+- `js/story.js` : enchaînement des nuits, boutons et touches.
+- `js/dialogue.js` : boîte de dialogue, choix, saisie du nom.
+- `js/riddle.js` : règles des énigmes, testées dans `tests.html`.
+
 ## Publier
 
 - **GitHub Pages** : dans *Settings → Pages*, choisir la source **GitHub Actions** (une seule fois). Chaque `git push` sur `main` met ensuite le site à jour (`.github/workflows/pages.yml`).
@@ -46,6 +58,7 @@ Tests des règles : http://localhost:8000/tests.html
 |---|---|
 | Menus | ↑ ↓ naviguer · ← → modifier une option · Entrée valider · Échap retour |
 | En partie | ← → choisir la colonne · Entrée/Espace poser · 1 2 3 poser directement · Échap menu |
+| Histoire | Entrée/Espace suite du dialogue · R s'arracher un os pour relancer le dé · T interroger les cartes |
 | Partout | M couper ou remettre le son (ou la cloche, en haut à droite) |
 
 La souris marche partout : survol et clic.
@@ -75,6 +88,7 @@ La souris marche partout : survol et clic.
   on('destroy', ({ count }) => stats.detruits += count);
   ```
   Événements disponibles : `start`, `roll`, `place`, `destroy`, `turn`, `gameOver`, et pour l'interface `menu`, `move`, `select`, `sound`.
+- **Nouvelle nuit** : créer `js/night3.js` sur le modèle des autres, l'ajouter à `scenes` dans `js/story.js`, puis l'enchaîner avec `goTo('nom')`.
 - **Nouveau niveau d'IA** : ajouter une fonction dans `AI` (`js/ai.js`) et une entrée dans `CONFIG.levels`. Le bouton apparaît tout seul dans le menu. `searchLevel(n)` crée une IA qui simule `n` coups.
 - **Variante de règles** : modifier `game.js`, puis ajouter un test dans `tests.html`.
 - **Modifier un dessin ou la palette** : éditer `tools/art.mjs`, puis lancer `node tools/art.mjs`. Les couleurs sont dans `C`, à reporter dans `:root` de `css/style.css`.

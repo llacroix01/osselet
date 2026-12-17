@@ -142,6 +142,26 @@ export function setPlayers(names, portraits) {
   });
 }
 
+export function setPortrait(player, portrait) {
+  $('.portrait', sides[player]).src = `art/${portrait}.svg`;
+}
+
+export function setName(player, name) {
+  $('.name', sides[player]).textContent = name;
+}
+
+// Met un personnage en lumière hors de son tour
+export function spotlight(player) {
+  sides.forEach((side, p) => side.classList.toggle('turn', p === player));
+}
+
+// Mise en scène du siège : 'arrives', 'leaves' ou '' (assis)
+export function seat(player, cls) {
+  const side = sides[player];
+  side.classList.remove('arrives', 'leaves');
+  if (cls) side.classList.add(cls);
+}
+
 // Réaction passagère d'un personnage ('hit' : on vient de détruire ses dés)
 export function react(player, cls) {
   const side = sides[player];
