@@ -7,6 +7,8 @@ export const CONFIG = {
   // Délais (ms)
   rollDuration: 550,
   destroyDuration: 450,
+  throwDuration: 320, // du cercueil à la niche
+  throwFrames: 8,
   aiDelay: [600, 900],
 
   // Volumes (0 à 1) et réglages proposés dans le menu
@@ -21,7 +23,7 @@ export const CONFIG = {
     },
   },
 
-  // Portrait des joueurs humains (fichiers art/personnages/<nom>.svg)
+  // Portrait des joueurs humains (fichiers art/personnages/<nom>.png)
   portraits: ['fossoyeur', 'diseuse'],
 
   // Niveaux d'IA : la clé doit exister dans AI (js/jeu/ai.js)

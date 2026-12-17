@@ -109,7 +109,7 @@ const PROPS = [...TOOLS, 'epitaph', 'cards', 'letters', 'find', 'relic', 'eye', 
 export const actions = {}; // ce que font les boutons et touches du récit
 
 export const toggle = (id, visible) => $(`#${id}`).classList.toggle('hidden', !visible);
-export const candle = (stage) => { $('#vigil').src = `art/objets/bougie-${stage}.svg`; };
+export const candle = (stage) => { $('#vigil').src = `art/objets/bougie-${stage}.png`; };
 
 // Assoit quelqu'un en face, devant une table vide
 export function face(who) {

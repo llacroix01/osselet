@@ -37,9 +37,8 @@ function open({ name = '', portrait = null, text, voice = 'narrator' }, whenType
   box.classList.toggle('narration', !name);
   box.classList.remove('ready');
   $('#dialogue .speaker').textContent = name;
-  const img = $('#dialogue .face');
-  img.classList.toggle('hidden', !portrait);
-  if (portrait) img.src = `art/personnages/${portrait}.svg`;
+  $('#dialogue .face').classList.toggle('hidden', !portrait);
+  if (portrait) $('#dialogue .face img').src = `art/personnages/${portrait}.png`;
   extra.replaceChildren();
   type(text, voice, whenTyped);
 }

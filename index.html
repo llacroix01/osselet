@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Osselet</title>
-  <link rel="icon" href="art/objets/de-double.svg">
+  <link rel="icon" href="art/objets/de-double.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="in-menu">
-  <button class="icon-btn" data-action="title" title="Menu (Échap)" aria-label="Menu">☰</button>
+  <button class="icon-btn" data-action="title" title="Menu (Échap)" aria-label="Menu"></button>
   <button class="icon-btn" id="sound-btn" data-action="mute" aria-label="Son"></button>
 
   <!-- ===== Partie : deux joueurs face à face, la stèle entre eux ===== -->
   <main class="table">
     <div class="slab" aria-hidden="true"></div>
     <div class="stele" aria-hidden="true"><i class="gaze"></i><i class="gaze"></i></div>
-    <img id="vigil" src="art/objets/bougie-0.svg" alt="">
+    <img id="vigil" src="art/objets/bougie-0.png" alt="">
     <button id="cards" class="hidden" title="Les cartes de la Diseuse (T)" aria-label="Les cartes de la Diseuse"><b></b><b></b><b></b><b></b></button>
     <div id="letters" class="hidden" aria-label="Ce qu'il reste de ton nom"></div>
     <button id="epitaph" class="hidden" title="Lire l'épitaphe">
@@ -24,7 +24,7 @@
     </button>
     <section class="side top" id="side-1">
       <div class="info">
-        <div class="figure"><img class="portrait" alt=""></div>
+        <div class="figure"><img class="portrait bust" alt=""></div>
         <div class="plate">
           <div class="tray"></div>
           <div class="name"></div>
@@ -36,7 +36,7 @@
     <div class="divider"><span id="status"></span></div>
     <section class="side bottom" id="side-0">
       <div class="info">
-        <div class="figure"><img class="portrait" alt=""></div>
+        <div class="figure"><img class="portrait bust" alt=""></div>
         <div id="tools">
           <button id="blank" class="hidden"><span class="long">Montrer la&nbsp;</span><span class="short">carte blanche</span> <kbd>B</kbd></button>
           <button id="cheat" class="hidden"><span class="long">Pousser le&nbsp;</span><span class="short">dé +1</span> <kbd>C</kbd> ×<span class="left"></span></button>
@@ -46,7 +46,7 @@
         <div class="plate">
           <div class="tray"></div>
           <div id="eye" class="hidden" title="L'œil de verre : ton prochain dé"><b></b></div>
-          <img id="relic" class="hidden" src="art/objets/plaque.svg" alt="Plaque d'Élie : protège d'une destruction" title="Plaque : protège d'une destruction par duel">
+          <img id="relic" class="hidden" src="art/objets/plaque.png" alt="Plaque d'Élie : protège d'une destruction" title="Plaque : protège d'une destruction par duel">
           <div class="name"></div>
           <div class="total">0</div>
         </div>
@@ -57,9 +57,9 @@
 
   <!-- ===== Écran titre ===== -->
   <div class="screen" id="title">
-    <img class="rival" id="rival-you" src="art/personnages/fossoyeur.svg" alt="">
-    <img class="rival" id="rival-host" src="art/personnages/sacristain.svg" alt="">
-    <h1><img src="art/menu/logo.svg" alt="Osselet"></h1>
+    <img class="rival bust" id="rival-you" src="art/personnages/fossoyeur.png" alt="">
+    <img class="rival bust" id="rival-host" src="art/personnages/sacristain.png" alt="">
+    <h1><img src="art/menu/logo.png" alt="Osselet"></h1>
     <p class="tagline">La nuit, les morts misent leurs os.</p>
     <div class="tomb">
       <nav class="menu" id="main-menu">
@@ -128,7 +128,7 @@
   <!-- ===== Fin de partie ===== -->
   <div class="screen hidden" id="end">
     <div class="placard end-card">
-      <img id="end-portrait" alt="">
+      <img id="end-portrait" class="bust" alt="">
       <h2 id="end-title"></h2>
       <p id="end-detail" ></p>
       <nav class="menu">
@@ -139,7 +139,7 @@
   </div>
 
   <!-- ===== Histoire : trouvaille, tombe, dialogues ===== -->
-  <div id="find" class="hidden"><div class="plaque"><b>Élie</b><span>mousse · douze ans</span></div><div class="page"><b id="page-name"></b><span>inscrit le 2 nov.</span><span>mort le 3 nov.</span></div><img class="piece" src="art/objets/piece.svg" alt=""></div>
+  <div id="find" class="hidden"><div class="plaque"><b>Élie</b><span>mousse · douze ans</span></div><div class="page"><b id="page-name"></b><span>inscrit le 2 nov.</span><span>mort le 3 nov.</span></div><img class="piece" src="art/objets/piece.png" alt=""></div>
 
   <div class="screen hidden" id="grave">
     <div class="tomb">
@@ -154,7 +154,7 @@
   <div id="blackout" class="hidden"></div>
 
   <div id="dialogue" class="hidden" role="dialog" aria-live="polite">
-    <img class="face" alt="">
+    <div class="face"><img class="bust" alt=""></div>
     <div class="speech">
       <div class="speaker"></div>
       <p><span class="shown"></span><span class="rest"></span></p>

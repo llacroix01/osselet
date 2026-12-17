@@ -15,6 +15,7 @@ const PIPS = {
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const sides = [$('#side-0'), $('#side-1')];
 const statusEl = $('#status');
@@ -138,12 +139,12 @@ function showThreat(player, col) {
 export function setPlayers(names, portraits) {
   sides.forEach((side, p) => {
     $('.name', side).textContent = names[p];
-    $('.portrait', side).src = `art/personnages/${portraits[p]}.svg`;
+    $('.portrait', side).src = `art/personnages/${portraits[p]}.png`;
   });
 }
 
 export function setPortrait(player, portrait) {
-  $('.portrait', sides[player]).src = `art/personnages/${portrait}.svg`;
+  $('.portrait', sides[player]).src = `art/personnages/${portrait}.png`;
 }
 
 export function setName(player, name) {
@@ -213,12 +214,14 @@ export async function showRoll(player, value) {
   const die = createDie(value, 'rolling');
   $('.tray', sides[player]).appendChild(die);
 
-  // Fait défiler des faces au hasard pendant l'animation
+  // Le dé bascule d'une face à l'autre, une fois à plat, une fois sur la pointe
   const start = performance.now();
   while (performance.now() - start < CONFIG.rollDuration - 80) {
     setDieFace(die, 1 + Math.floor(Math.random() * CONFIG.faces));
+    die.classList.toggle('tilt');
     await wait(70);
   }
+  die.classList.remove('tilt');
   setDieFace(die, value);
   await wait(80);
   die.classList.remove('rolling');
@@ -230,6 +233,31 @@ export function clearTray(player) {
 }
 
 // ---------- Animations ----------
+
+// Le dé qu'on vient de poser quitte le cercueil et tombe dans sa niche.
+// Il avance image par image, calé sur la grille de pixels.
+export async function land(player) {
+  const die = $('.die.drop', sides[player]);
+  if (!die || calm.matches) return;
+  const centre = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  const [x0, y0] = centre($('.tray', sides[player]));
+  const [x1, y1] = centre(die);
+  const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')) || 4;
+  const snap = (v) => Math.round(v / px) * px;
+  const frames = CONFIG.throwFrames;
+  for (let i = 0; i < frames; i++) {
+    const k = i / frames;
+    const hop = Math.sin(k * Math.PI) * 30 * px;
+    die.style.transform = `translate(${snap((x0 - x1) * (1 - k))}px, ${snap((y0 - y1) * (1 - k) - hop)}px)`;
+    die.classList.toggle('tilt', i % 2 === 1);
+    await wait(CONFIG.throwDuration / frames);
+  }
+  die.style.transform = '';
+  die.classList.remove('tilt');
+}
 
 export async function shatter({ player, col, value }) {
   sides[player]

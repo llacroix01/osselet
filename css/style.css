@@ -1,45 +1,67 @@
-/* Direction artistique : gravure sur bois, ossuaire de nuit.
-   Les illustrations sont dans art/ (générées par tools/art.mjs).
-   Règle d'or : des aplats et de l'encre, jamais de dégradé. */
+/* Direction artistique : pixel art, ossuaire de nuit à la bougie.
+   Les images sont dans art/ (générées par tools/art.mjs), à leur taille réelle.
+   Règle d'or : toute dimension d'image est un multiple de --px (ou de --t pour le texte),
+   et rien ne glisse ni ne tourne en douceur : on avance par images (steps). */
 
-/* Les chiffres (U+30-39) sont exclus : ceux de la Fell, à l'ancienne, se lisent mal en score */
-@font-face { font-family: 'Fell'; unicode-range: U+20-2F, U+3A-2FFF; src: url('../fonts/fell.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Fell SC'; unicode-range: U+20-2F, U+3A-2FFF; src: url('../fonts/fell-sc.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jersey 10'; src: url('../fonts/jersey-10.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jersey 15'; src: url('../fonts/jersey-15.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jacquard 12'; src: url('../fonts/jacquard-12.woff2') format('woff2'); font-display: swap; }
 
 :root {
-  --ink: #111a24;
-  --night: #1f3140;
-  --slate: #30495a;
-  --moss: #4c8073;
-  --moss-light: #7fae98;
+  --ink: #070a11;
+  --night: #131d33;
+  --moss-light: #9cccab;
   --bone: #ecdfbf;
-  --bone-dim: #bfae88;
+  --bone-dim: #c2a67a;
   --ochre: #dd9733;
-  --rust: #b9502f;
+  --flame: #f6c95a;
+  --rust: #a03a24;
 
-  /* Unité commune : 1 % de la hauteur, limitée par la largeur */
-  --u: min(1vh, 2.1vw);
-  --cell: calc(var(--u) * 9.4);
-  --gap: calc(var(--u) * 0.9);
-  --table-h: calc(var(--u) * 25);
+  /* Grille de pixels : valeurs exactes posées par js/interface/pixels.js */
+  --px: 4px;
+  --t: 2px;
+  --half: 2px;
+  --third: 1px;
+  --mid: 3px;
+  --btn: 2px;
 
-  --font: 'Fell', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
-  --font-sc: 'Fell SC', 'Palatino Linotype', Palatino, 'Times New Roman', serif;
+  --u: calc(var(--px) * 1.8); /* 1 % de la hauteur, environ */
+  --table-h: calc(var(--px) * 46);
+
+  /* Chaque police a sa taille : 10, 15 ou 12 pixels de lettre, ou un multiple */
+  --small: calc(var(--t) * 10) / 1.1 'Jersey 10', ui-monospace, monospace;
+  --read: 20px / 1.2 'Jersey 10', ui-monospace, monospace; /* dialogues et règles, choisi par pixels.js */
+  --medium: calc(var(--t) * 15) / 1.1 'Jersey 15', ui-monospace, monospace;
+  --large: calc(var(--t) * 20) / 1 'Jersey 10', ui-monospace, monospace;
+  --gothic: calc(var(--t) * 12) / 1.1 'Jacquard 12', 'Jersey 10', serif;
+  --gothic-large: calc(var(--t) * 24) / 1 'Jacquard 12', 'Jersey 10', serif;
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 
 body {
-  font-family: var(--font);
+  font: var(--small);
   color: var(--bone);
   background: var(--ink);
   overflow: hidden;
   user-select: none;
 }
 
+*, *::before, *::after { image-rendering: pixelated; }
 button { font: inherit; color: inherit; }
 .hidden { display: none !important; }
+
+/* Un buste : 104 × 120, deux vues côte à côte (il respire) */
+.bust {
+  width: calc(var(--px) * 104);
+  height: calc(var(--px) * 120);
+  max-width: none;
+  object-fit: cover;
+  object-position: 0 0;
+  animation: breathe 2s steps(1) infinite;
+}
+@keyframes breathe { 50% { object-position: 100% 0; } }
 
 /* ===== Table de jeu ===== */
 .table {
@@ -47,11 +69,11 @@ button { font: inherit; color: inherit; }
   height: 100%;
   overflow: hidden;
   display: grid;
-  grid-template: 'p0 b1 p1' auto 'p0 mid p1' auto 'p0 b0 p1' auto / 1fr calc(var(--u) * 46) 1fr;
+  grid-template: 'p0 b1 p1' auto 'p0 mid p1' auto 'p0 b0 p1' auto / 1fr calc(var(--px) * 72) 1fr;
   align-content: center;
   justify-items: center;
-  padding-top: calc(var(--u) * 7);
-  background: var(--ink) url('../art/decor/ossuaire.svg') center / cover;
+  padding-top: calc(var(--px) * 6);
+  background: url('../art/decor/mur.png') center / calc(var(--px) * 36) repeat;
 }
 
 body.in-menu .table { visibility: hidden; }
@@ -61,18 +83,17 @@ body.in-menu .table { visibility: hidden; }
   inset: auto 0 0;
   height: var(--table-h);
   z-index: 1; /* cache le bas des bustes */
-  background: url('../art/decor/table.svg') top center / auto 100% repeat-x;
+  background: url('../art/decor/table.png') top center / calc(var(--px) * 96) repeat-x;
 }
 
 .stele {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 50%;
-  width: calc(var(--u) * 48);
-  transform: translateX(-50%);
+  left: calc(50% - var(--px) * 45);
+  width: calc(var(--px) * 90);
   z-index: 1;
-  background: url('../art/decor/stele.svg') top center / 100% auto no-repeat;
+  background: url('../art/decor/stele.png') top center / 100% auto no-repeat;
 }
 
 .side { display: contents; }
@@ -81,48 +102,59 @@ body.in-menu .table { visibility: hidden; }
 .divider { grid-area: mid; }
 .board, .divider { position: relative; z-index: 2; }
 
-/* ----- Personnages ----- */
+/* ----- Personnages, chacun dans son alcôve ----- */
 .info {
   position: absolute;
   bottom: 0;
-  width: calc((100vw - var(--u) * 48) / 2);
+  width: calc(50% - var(--px) * 45);
   height: 100%;
 }
 #side-0 .info { left: 0; }
 #side-1 .info { right: 0; }
 
+/* Trois vues : les bougies vacillent et leur lumière avec elles */
+.info::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--px) * 90);
+  bottom: calc(var(--table-h) - var(--px) * 1);
+  width: calc(var(--px) * 180);
+  height: calc(var(--px) * 216);
+  background: url('../art/decor/alcove.png') 0 0 / 300% 100%;
+  animation: flicker 0.9s steps(1) infinite;
+}
+#side-1 .info::before { animation-duration: 1.1s; }
+
+@keyframes flicker {
+  0% { background-position: 0 0; }
+  22% { background-position: 50% 0; }
+  40% { background-position: 0 0; }
+  58% { background-position: 100% 0; }
+  80% { background-position: 50% 0; }
+}
+
 .figure {
   position: absolute;
-  inset: calc(var(--u) * 10) 0 calc(var(--table-h) - var(--u) * 1);
-  transform-origin: bottom;
-  transform: translateY(5%);
+  left: calc(50% - var(--px) * 52);
+  bottom: calc(var(--table-h) - var(--px) * 1);
+  transform: translateY(calc(var(--px) * 4));
   filter: brightness(0.6);
-  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.35s;
+  transition: transform 0.2s steps(4), filter 0.2s steps(3);
 }
 
 .side.turn .figure { transform: none; filter: none; }
 
-.portrait {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom;
-  transform-origin: bottom;
-  will-change: transform;
-  animation: breathe 3.6s ease-in-out infinite alternate;
-}
+.portrait { display: block; }
+#side-1 .portrait { animation-delay: -0.8s; }
 
-#side-1 .portrait { animation-delay: -1.7s; }
-
-@keyframes breathe { to { transform: scale(1.012, 0.985); } }
-
-.side.hit .figure { animation: hit 0.5s; filter: none; }
+.side.hit .figure { animation: hit 0.5s steps(1); filter: none; }
 
 @keyframes hit {
-  15% { transform: translateX(-4%) rotate(-3deg); }
-  35% { transform: translateX(4%) rotate(3deg); }
-  55% { transform: translateX(-2%) rotate(-2deg); }
-  75% { transform: translateX(2%) rotate(1deg); }
+  0% { transform: translateX(calc(var(--px) * -4)); }
+  20% { transform: translateX(calc(var(--px) * 4)); }
+  40% { transform: translateX(calc(var(--px) * -3)); }
+  60% { transform: translateX(calc(var(--px) * 2)); }
+  80% { transform: translateX(calc(var(--px) * -1)); }
 }
 
 /* ----- Sur la table : cercueil à dés, nom, score ----- */
@@ -131,9 +163,9 @@ body.in-menu .table { visibility: hidden; }
   z-index: 2;
   inset: auto 0 0;
   height: var(--table-h);
-  width: min(100%, calc(var(--u) * 38));
+  width: calc(var(--px) * 68);
   margin: auto;
-  padding: 0 calc(var(--u) * 1);
+  padding: calc(var(--px) * 2) calc(var(--px) * 2) 0;
   display: grid;
   grid-template: auto 1fr / 1fr auto;
   align-items: center;
@@ -141,132 +173,128 @@ body.in-menu .table { visibility: hidden; }
 
 .tray {
   grid-column: 1 / -1;
-  aspect-ratio: 300 / 120;
+  width: calc(var(--px) * 64);
+  height: calc(var(--px) * 28);
   display: grid;
   place-items: center;
-  background: url('../art/objets/cercueil.svg') center / contain no-repeat;
+  background: url('../art/objets/cercueil.png') 0 0 / 100% 100%;
 }
 
 #side-1 .tray { transform: scaleX(-1); }
+#side-1 .tray .die { scale: -1 1; } /* les points du dé, eux, se lisent à l'endroit */
 
-.tray .die { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); }
-
-.name {
-  font-family: var(--font-sc);
-  font-size: calc(var(--u) * 3.6);
-  color: var(--bone-dim);
-  white-space: nowrap;
-}
-
-.side.turn .name { color: var(--ochre); }
-
-.total {
-  font-size: calc(var(--u) * 7);
-  line-height: 1;
-  font-variant-numeric: lining-nums;
-}
+.name { font: var(--medium); color: var(--bone-dim); white-space: nowrap; }
+.side.turn .name { color: var(--flame); }
+.total { font: var(--medium); font-size: calc(var(--t) * 30); line-height: 0.8; color: #fff9e4; }
 
 /* ----- Grilles : niches funéraires ----- */
-.board { display: flex; gap: var(--gap); }
+.board { display: flex; gap: calc(var(--px) * 4); }
 
 .column { display: flex; flex-direction: column; align-items: center; }
 .bottom .column { flex-direction: column-reverse; }
 
-.cells { display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); }
+.cells { display: flex; flex-direction: column; gap: calc(var(--px) * 1); }
 .top .cells { flex-direction: column-reverse; } /* l'adversaire remplit depuis le centre */
 
-.cell {
-  width: var(--cell);
-  height: var(--cell);
-  padding: 12% 11% 10%;
-  background: url('../art/decor/niche.svg') center / 100% 100%;
+.cell, .mini-cell {
+  width: calc(var(--px) * 20);
+  height: calc(var(--px) * 19);
+  padding: calc(var(--px) * 2) calc(var(--px) * 3) 0;
+  background: url('../art/decor/niche.png') 0 0 / 100% 100%;
 }
 
-.col-score {
-  font-size: calc(var(--u) * 3.5);
-  line-height: calc(var(--u) * 4.4);
-  font-variant-numeric: lining-nums;
-}
+.col-score { font: var(--medium); line-height: calc(var(--px) * 8); }
 
 .divider {
-  font-style: normal;
-  font-size: calc(var(--u) * 2.3);
-  line-height: calc(var(--u) * 3);
-  min-height: calc(var(--u) * 3);
-  color: var(--ochre);
+  font: var(--small);
+  line-height: calc(var(--px) * 7);
+  min-height: calc(var(--px) * 7);
+  color: var(--flame);
   white-space: nowrap;
 }
 
 /* Colonne visée : une bougie s'allume au fond des niches */
 .column.playable { cursor: pointer; }
-.column.cursor .cell { background-image: url('../art/decor/niche-active.svg'); }
-.column.cursor .col-score { color: var(--ochre); }
+.column.cursor .cell, .mini-col.cursor .mini-cell { background-image: url('../art/decor/niche-active.png'); }
+.column.cursor .col-score { color: var(--flame); }
 
-/* ===== Dés taillés dans l'os ===== */
+/* ===== Dés taillés dans l'os : 14 × 15 ===== */
 .die {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: calc(var(--px) * 14);
+  height: calc(var(--px) * 15);
+  padding: calc(var(--px) * 3) 0 0 calc(var(--px) * 3);
   display: grid;
-  /* En % du dé lui-même : les points suivent sa taille partout */
-  grid-template: repeat(3, 24%) / repeat(3, 24%);
-  place-content: center;
-  background: url('../art/objets/de.svg') center / 100% 100%;
+  grid-template: repeat(3, calc(var(--px) * 3)) / repeat(3, calc(var(--px) * 3));
+  background: url('../art/objets/de.png') 0 0 / 100% 100%;
 }
 
-.pip { width: 78%; height: 78%; place-self: center; }
-.pip.on { background: var(--ink); border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%; }
-.pip.on:nth-child(even) { transform: rotate(70deg); }
+.pip { width: calc(var(--px) * 2); height: calc(var(--px) * 2); }
+.pip.on { background: var(--ink); }
 
-.die.x2 { background-image: url('../art/objets/de-double.svg'); }
-.die.x3 { background-image: url('../art/objets/de-triple.svg'); }
+.die.x2 { background-image: url('../art/objets/de-double.png'); }
+.die.x3 { background-image: url('../art/objets/de-triple.png'); }
 
-.die.ghost { opacity: 0.55; animation: ghost 0.7s ease-in-out infinite alternate; }
-@keyframes ghost { to { opacity: 0.85; } }
+.die.ghost { opacity: 0.45; animation: ghost 0.8s steps(1) infinite; }
+@keyframes ghost { 50% { opacity: 0.8; } }
 
-.die.rolling { animation: roll 550ms cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+/* Sur la pointe : le dé roule ou vole */
+.die.tilt { background: none; }
+.die.tilt .pip { visibility: hidden; }
+.die.tilt::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--px) * -2) calc(var(--px) * -2.5);
+  width: calc(var(--px) * 19);
+  height: calc(var(--px) * 19);
+  background: url('../art/objets/de-biais.png') 0 0 / 600% 100%;
+}
+.die.tilt[data-value='2']::after { background-position-x: 20%; }
+.die.tilt[data-value='3']::after { background-position-x: 40%; }
+.die.tilt[data-value='4']::after { background-position-x: 60%; }
+.die.tilt[data-value='5']::after { background-position-x: 80%; }
+.die.tilt[data-value='6']::after { background-position-x: 100%; }
+
+/* Il rebondit trois fois dans le cercueil */
+.die.rolling { animation: roll 550ms steps(1); }
 
 @keyframes roll {
-  0%   { transform: translateY(-30px) rotate(-200deg) scale(0.6); opacity: 0; }
-  60%  { transform: translateY(4px) rotate(15deg) scale(1.05); opacity: 1; }
-  80%  { transform: translateY(-3px) rotate(-5deg); }
-  100% { transform: none; }
+  0% { transform: translate(calc(var(--px) * -18), calc(var(--px) * -14)); }
+  12% { transform: translate(calc(var(--px) * -15), calc(var(--px) * -5)); }
+  24% { transform: translate(calc(var(--px) * -12), calc(var(--px) * 1)); }
+  36% { transform: translate(calc(var(--px) * -8), calc(var(--px) * -7)); }
+  48% { transform: translate(calc(var(--px) * -5), calc(var(--px) * -3)); }
+  60% { transform: translate(calc(var(--px) * -3), calc(var(--px) * 1)); }
+  74% { transform: translate(calc(var(--px) * -1), calc(var(--px) * -3)); }
+  88% { transform: none; }
 }
 
-.die.drop { animation: drop 260ms ease-out; }
-
-@keyframes drop {
-  0%   { transform: scale(1.35) rotate(-12deg); opacity: 0; }
-  70%  { transform: scale(0.95); opacity: 1; }
-  100% { transform: none; }
-}
+.die.drop { z-index: 4; }
 
 /* Dé menacé : il tremble, cerclé de rouille */
-.die.threat { animation: threat 0.16s infinite alternate linear; }
+.die.threat { animation: threat 0.16s infinite steps(1); }
 .die.threat::before {
   content: '';
   position: absolute;
-  inset: -5%;
-  border: calc(var(--u) * 0.5) solid var(--rust);
-  border-radius: 16% 12% 18% 13%;
+  inset: calc(var(--px) * -1);
+  border: var(--px) solid #e2814f;
 }
-@keyframes threat { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes threat { 50% { transform: translateX(var(--px)); } }
 
-.die.shatter { animation: shatter 450ms ease-in forwards; }
-
+/* Il éclate en morceaux */
+.die.shatter { background: none; z-index: 3; }
+.die.shatter .pip { visibility: hidden; }
 .die.shatter::after {
   content: '';
   position: absolute;
-  inset: 6%;
-  background: var(--ink);
-  clip-path: polygon(48% 0, 56% 0, 50% 24%, 62% 42%, 100% 34%, 64% 50%, 56% 66%, 70% 100%, 62% 100%, 46% 66%, 0 80%, 42% 56%, 50% 42%, 40% 24%);
+  left: calc(var(--px) * -9);
+  top: calc(var(--px) * -8);
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 32);
+  background: url('../art/objets/eclats.png') 0 0 / 600% 100%;
+  animation: shatter 450ms steps(6, jump-none) forwards;
 }
-
-@keyframes shatter {
-  0%   { transform: none; }
-  25%  { transform: scale(1.12) rotate(6deg); }
-  100% { transform: translateY(40%) scale(0.2) rotate(-40deg); opacity: 0; }
-}
+@keyframes shatter { to { background-position-x: 100%; } }
 
 /* ===== Écrans ===== */
 .screen {
@@ -278,176 +306,165 @@ body.in-menu .table { visibility: hidden; }
   text-align: center;
 }
 
-#title, #howto, #grave { background: var(--night) url('../art/decor/cimetiere.svg') center / cover; }
-#end { background: rgb(17 26 36 / 0.8); }
+#title, #howto, #grave { background: #0a101d url('../art/decor/cimetiere.png') bottom center / calc(var(--px) * 640) no-repeat; }
+#end { background: rgb(7 10 17 / 0.8); }
 
 #title {
-  grid-template-rows: calc(var(--u) * 39) auto 1fr;
+  grid-template-rows: calc(var(--px) * 68) auto 1fr;
   align-items: end;
+  overflow: hidden;
 }
 
-h1 { margin: 0; width: min(94vw, calc(var(--u) * 112)); }
-h1 img { display: block; width: 100%; will-change: transform; animation: hang 5s ease-in-out infinite alternate; }
-@keyframes hang { from { transform: rotate(-0.6deg); } to { transform: rotate(0.6deg); } }
+h1 { margin: 0; }
+h1 img { display: block; width: calc(var(--px) * 172); height: calc(var(--px) * 37); animation: hang 2.4s steps(1) infinite; }
+@keyframes hang { 50% { transform: translateY(var(--px)); } }
 
 .tagline {
-  margin: calc(var(--u) * 1) 0 0;
-  padding: calc(var(--u) * 0.6) calc(var(--u) * 3);
-  font-size: calc(var(--u) * 3.1);
+  margin: calc(var(--px) * 3) 0 0;
+  padding: calc(var(--px) * 1) calc(var(--px) * 6);
+  font: var(--medium);
   white-space: nowrap;
   background: var(--ink);
-  clip-path: polygon(0 12%, 99% 0, 97.5% 50%, 100% 92%, 1% 100%, 2.5% 50%);
 }
 
 .tomb {
   position: relative;
-  width: calc(var(--u) * 50);
-  height: calc(var(--u) * 53);
-  margin-bottom: calc(var(--u) * -1.5);
-  padding-top: calc(var(--u) * 14);
-  background: url('../art/decor/tombe.svg') bottom center / 100% 100% no-repeat;
+  width: calc(var(--px) * 92);
+  height: calc(var(--px) * 98);
+  padding-top: calc(var(--px) * 23);
+  background: url('../art/decor/tombe.png') top center / 100% auto no-repeat;
 }
 
 .menu { display: flex; flex-direction: column; align-items: center; color: var(--ink); }
 
 .menu button {
-  min-width: calc(var(--u) * 35);
-  padding: calc(var(--u) * 0.55) calc(var(--u) * 5);
-  font-size: calc(var(--u) * 3.1);
-  line-height: 1.25;
+  min-width: calc(var(--px) * 72);
+  padding: calc(var(--t) * 2) calc(var(--t) * 24);
+  font: var(--medium);
   white-space: nowrap;
   background: none;
   border: none;
   cursor: pointer;
 }
 
-#title .menu button:not(.story-item) { padding-block: calc(var(--u) * 0.85); font-size: calc(var(--u) * 3.6); }
-
 /* L'histoire, en tête du menu, avec la nuit en cours */
-.menu .story-item {
-  min-width: calc(var(--u) * 41);
-  margin-bottom: calc(var(--u) * 0.9);
-  padding-block: calc(var(--u) * 0.7);
-  font-family: var(--font-sc);
-  font-size: calc(var(--u) * 3.3);
-  line-height: 1.1;
-}
-.story-item small { display: block; margin-top: calc(var(--u) * 0.2); font-family: var(--font); font-size: calc(var(--u) * 2.3); color: var(--rust); }
-.story-item:focus small { color: var(--ochre); }
+.menu .story-item { min-width: calc(var(--px) * 86); margin-bottom: calc(var(--px) * 2); padding-inline: 0; font: var(--gothic); font-size: min(calc(var(--t) * 18), calc(var(--px) * 9.6)); line-height: 1; }
+.story-item small { display: block; margin-top: var(--t); font: var(--small); color: var(--rust); }
+.story-item:focus small { color: var(--flame); }
 
-.menu-title { margin: 0 0 calc(var(--u) * 1.4); font-family: var(--font-sc); font-size: calc(var(--u) * 4); line-height: 1.1; color: var(--rust); }
+.menu-title { margin: 0 0 calc(var(--px) * 2); font: var(--gothic); font-size: min(calc(var(--t) * 18), calc(var(--px) * 9.6)); line-height: 1; color: var(--rust); }
 
 /* Les deux joueurs, de part et d'autre de la tombe (écrans larges) */
-.rival { display: none; position: absolute; bottom: calc(var(--u) * -3); height: calc(var(--u) * 59); transform-origin: bottom; animation: breathe 3.6s ease-in-out infinite alternate; pointer-events: none; }
-#rival-you { right: calc(50% + var(--u) * 24); }
-#rival-host { left: calc(50% + var(--u) * 24); animation-delay: -1.8s; }
+.rival { display: none; position: absolute; bottom: calc(var(--px) * -3); pointer-events: none; }
+#rival-you { right: calc(50% + var(--px) * 44); }
+#rival-host { left: calc(50% + var(--px) * 42); animation-delay: -0.8s; }
 @media (min-aspect-ratio: 3/2) { .rival { display: block; } }
 
-/* Élément choisi : bande d'encre découpée au couteau, un os de chaque côté */
+/* Élément choisi : bande d'encre, un os de chaque côté */
 .menu button:focus {
   outline: none;
   color: var(--bone);
   background:
-    url('../art/objets/os.svg') left calc(var(--u) * 0.9) center / calc(var(--u) * 4) no-repeat,
-    url('../art/objets/os.svg') right calc(var(--u) * 0.9) center / calc(var(--u) * 4) no-repeat,
+    url('../art/objets/os.png') left calc(var(--t) * 3) center / calc(var(--t) * 19) no-repeat,
+    url('../art/objets/os.png') right calc(var(--t) * 3) center / calc(var(--t) * 19) no-repeat,
     var(--ink);
-  clip-path: polygon(0 8%, 60% 0, 100% 10%, 98.5% 55%, 100% 94%, 35% 100%, 1% 92%, 2% 45%);
 }
+.menu .story-item:focus { color: var(--flame); background: var(--ink); }
 
-/* Placard imprimé : règles et fin de partie */
+/* Placard : règles et fin de partie. Tout y est dessiné à l'échelle du texte. */
 .placard {
-  width: min(96vw, 760px);
+  --px: var(--t);
+  width: min(96vw, calc(var(--t) * 340));
   max-height: 98vh;
   overflow: auto;
-  padding: 8px 14px 4px;
+  padding: calc(var(--t) * 3) calc(var(--t) * 5) 0;
   color: var(--ink);
-  border: 46px solid transparent;
-  border-image: url('../art/menu/placard.svg') 48 fill / 46px;
+  border: calc(var(--t) * 16) solid transparent;
+  border-image: url('../art/menu/placard.png') 16 fill / calc(var(--t) * 16);
 }
 
-h2 {
-  margin: 0;
-  font-family: var(--font-sc);
-  font-weight: normal;
-  font-size: clamp(2.2rem, 7vh, 3.6rem);
-  line-height: 1;
-}
+h2 { margin: 0; font: var(--gothic-large); }
 
-.placard .menu { margin-top: 10px; }
-.placard .menu button { min-width: 280px; padding: 6px 48px; font-size: 1.4rem; }
-.placard .menu button:focus { background-size: 34px, 34px, auto; background-position: left 10px center, right 10px center, 0 0; }
+.placard .menu { margin-top: calc(var(--t) * 4); }
+.placard .menu button { min-width: calc(var(--t) * 130); }
 
-.page { min-height: 390px; display: flex; flex-direction: column; align-items: center; }
-.page h3 { margin: 12px 0 4px; font-family: var(--font-sc); font-weight: normal; font-size: 1.7rem; color: var(--rust); }
-.page p { max-width: 540px; margin: 0 0 14px; font-size: 1.15rem; line-height: 1.35; }
+#howto .page { min-height: calc(var(--t) * 182); display: flex; flex-direction: column; align-items: center; }
+#howto h3 { margin: calc(var(--t) * 5) 0 calc(var(--t) * 2); font: var(--medium); color: var(--rust); }
+#howto .page p { max-width: calc(var(--t) * 270); margin: 0 0 calc(var(--t) * 6); font: var(--read); }
 
-.demo { display: flex; justify-content: center; align-items: center; gap: 24px; flex-wrap: wrap; }
-.fig { margin: 0; display: grid; justify-items: center; gap: 6px; }
-.fig figcaption { font-size: 1.05rem; }
-.arrow { font-size: 2rem; }
+.demo { display: flex; justify-content: center; align-items: center; gap: calc(var(--t) * 12); }
+.fig { margin: 0; display: grid; justify-items: center; gap: calc(var(--t) * 3); }
+.arrow { font-size: calc(var(--t) * 15); }
 
-.mini-grid, .versus { display: flex; gap: 6px; }
+.mini-grid, .versus { display: flex; gap: calc(var(--t) * 3); }
 .versus { flex-direction: column; }
-.mini-col { display: flex; flex-direction: column; gap: 2px; }
+.mini-col { display: flex; flex-direction: column; gap: var(--t); }
 .mini-col.reverse { flex-direction: column-reverse; }
-.mini-cell { width: 44px; height: 44px; padding: 6px 5px 4px; background: url('../art/decor/niche.svg') center / 100% 100%; }
-.mini-col.cursor .mini-cell { background-image: url('../art/decor/niche-active.svg'); }
-.mini-tray { width: 150px; height: 60px; display: grid; place-items: center; background: url('../art/objets/cercueil.svg') center / contain no-repeat; }
-.mini-tray .die { width: 34px; height: 34px; }
+.mini-tray { width: calc(var(--t) * 64); height: calc(var(--t) * 28); display: grid; place-items: center; background: url('../art/objets/cercueil.png') 0 0 / 100% 100%; }
 
-.controls { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; text-align: left; font-size: 1.15rem; }
-kbd { display: inline-block; min-width: 1.9em; padding: 1px 8px; font: inherit; text-align: center; color: var(--bone); background: var(--ink); border-radius: 3px 5px 4px 6px; }
+.controls { list-style: none; margin: calc(var(--t) * 2) 0 0; padding: 0; display: grid; gap: calc(var(--t) * 4); text-align: left; }
+kbd { display: inline-block; min-width: calc(var(--t) * 11); padding: 0 calc(var(--t) * 3); font: inherit; text-align: center; color: var(--bone); background: var(--ink); }
 
-.pager { display: flex; align-items: center; justify-content: center; gap: 14px; }
-.pager button { padding: 0 14px; font-size: 2.2rem; line-height: 1; background: none; border: none; cursor: pointer; }
+.pager { display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * 7); }
+.pager button { min-width: 44px; padding: 0 calc(var(--t) * 7); font: var(--large); background: none; border: none; cursor: pointer; }
 .pager button:hover { color: var(--rust); }
-.dots { display: flex; gap: 9px; }
-.dot { width: 11px; height: 11px; border: 2px solid var(--ink); border-radius: 52% 48% 45% 55%; }
+.dots { display: flex; gap: calc(var(--t) * 4); }
+.dot { width: calc(var(--t) * 5); height: calc(var(--t) * 5); border: var(--t) solid var(--ink); }
 .dot.on { background: var(--ink); }
 
-.end-card { width: min(94vw, 520px); }
-#end-portrait { display: block; height: min(40vh, 340px); margin: 0 auto; border-bottom: 5px solid var(--ink); }
-#end-title { margin-top: 14px; }
-#end-detail { margin: 6px 0 0; font-size: 1.4rem; }
+.end-card { width: min(94vw, calc(var(--t) * 220)); }
+#end-portrait { display: block; margin: 0 auto; border-bottom: calc(var(--t) * 2) solid var(--ink); }
+#end-title { margin-top: calc(var(--t) * 6); }
+#end-detail { margin: calc(var(--t) * 3) 0 0; font: var(--medium); }
 
-/* ===== Bouton menu ===== */
+/* ===== Bouton menu et cloche ===== */
 .icon-btn {
   position: fixed;
-  top: 12px;
-  right: 12px;
+  top: calc(var(--btn) * 3);
+  right: calc(var(--btn) * 3);
   z-index: 5;
-  width: 44px;
-  height: 44px;
-  font-size: 1.3rem;
-  color: var(--ink);
-  background: url('../art/objets/de.svg') center / 100% 100%;
+  width: calc(var(--btn) * 24);
+  height: calc(var(--btn) * 24);
+  background: url('../art/menu/bouton-menu.png') 0 0 / 100% 100%;
   border: none;
   cursor: pointer;
 }
-.icon-btn:hover { background-image: url('../art/objets/de-double.svg'); }
+.icon-btn:hover { filter: brightness(1.15); }
 body.in-menu .icon-btn:not(#sound-btn) { display: none; }
 
-/* Cloche : le son, accessible depuis tous les écrans */
-#sound-btn { right: 64px; z-index: 11; background-image: url('../art/menu/cloche.svg'); }
-#sound-btn.muted { background-image: url('../art/menu/cloche-muette.svg'); }
-body.in-menu #sound-btn { right: 12px; }
+#sound-btn { right: calc(var(--btn) * 29); z-index: 11; background-image: url('../art/menu/cloche.png'); }
+#sound-btn.muted { background-image: url('../art/menu/cloche-muette.png'); }
+body.in-menu #sound-btn { right: calc(var(--btn) * 3); }
 
 /* ===== Histoire ===== */
 
 /* Le crâne de la stèle suit des yeux celui qui joue */
-.gaze { display: none; position: absolute; top: calc(var(--u) * 5.1); width: calc(var(--u) * 0.7); height: calc(var(--u) * 0.7); border-radius: 50%; background: var(--ochre); transition: transform 0.6s; }
-.gaze:first-child { left: calc(var(--u) * 22.2); }
-.gaze:last-child { left: calc(var(--u) * 25.1); }
+.gaze { display: none; position: absolute; top: calc(var(--px) * 6); width: var(--px); height: var(--px); background: var(--flame); }
+.gaze:first-child { left: calc(var(--px) * 41); }
+.gaze:last-child { left: calc(var(--px) * 46); }
 .story .gaze { display: block; }
-.story .table:has(#side-0.turn) .gaze { transform: translateX(calc(var(--u) * -0.35)); }
-.story .table:has(#side-1.turn) .gaze { transform: translateX(calc(var(--u) * 0.35)); }
+.story .table:has(#side-1.turn) .gaze { transform: translateX(var(--px)); }
 
-#vigil { display: none; position: absolute; z-index: 2; bottom: calc(var(--u) * 13); left: calc(50vw - var(--u) * 41); height: calc(var(--u) * 24); pointer-events: none; }
-@media (min-aspect-ratio: 8/5) { .story #vigil { display: block; } }
+/* La bougie de la veillée : trois vues */
+#vigil {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--px) * 13);
+  left: calc(50% - var(--px) * 71);
+  width: calc(var(--px) * 26);
+  height: calc(var(--px) * 36);
+  object-fit: cover;
+  object-position: 0 0;
+  animation: flame 0.7s steps(1) infinite;
+  pointer-events: none;
+}
+@keyframes flame { 25% { object-position: 50% 0; } 50% { object-position: 0 0; } 70% { object-position: 100% 0; } }
+@media (min-aspect-ratio: 17/10) { .story #vigil { display: block; } }
 
-.side.arrives .portrait { animation: arrive 0.7s ease-out, breathe 3.6s 0.7s ease-in-out infinite alternate; }
+.side.arrives .portrait { animation: arrive 0.7s steps(8), breathe 2s 0.7s steps(1) infinite; }
 @keyframes arrive { from { transform: translateY(60%); } }
-.side.leaves .portrait { animation: leave 2s ease-in forwards; }
+.side.leaves .portrait { animation: leave 2s steps(10) forwards; }
 @keyframes leave { to { transform: translateY(-12%); opacity: 0; } }
 
 /* Épitaphe au pied de la stèle */
@@ -455,43 +472,37 @@ body.in-menu #sound-btn { right: 12px; }
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: calc(var(--u) * 1.6);
+  bottom: var(--px);
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  padding: 0 calc(var(--u) * 1);
-  font-size: calc(var(--u) * 2.4);
-  line-height: 1.2;
+  padding: 0;
   white-space: nowrap;
+  line-height: 1;
   color: var(--moss-light);
   background: none;
   border: none;
   cursor: pointer;
 }
 #epitaph:hover { color: var(--bone); }
-#epitaph b { font-size: calc(var(--u) * 3.8); padding: 0 calc(var(--u) * 0.3); }
-#epitaph b.lit { color: var(--ochre); }
+#epitaph b { font: var(--medium); line-height: 0.9; padding: 0 var(--t); }
+#epitaph b.lit { color: var(--flame); }
 
 /* Cartes de la Diseuse, au même endroit que l'épitaphe */
-#cards { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--u) * 1.6); transform: translateX(-50%); display: flex; gap: calc(var(--u) * 1); padding: 0; background: none; border: none; cursor: pointer; }
+#cards { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--px) * 2); transform: translateX(-50%); display: flex; gap: calc(var(--px) * 2); padding: 0; background: none; border: none; cursor: pointer; }
 #cards b {
   display: grid;
   place-content: center;
-  width: calc(var(--u) * 5);
-  height: calc(var(--u) * 7);
-  font-size: calc(var(--u) * 4.4);
-  line-height: 1;
-  font-weight: normal;
+  width: calc(var(--px) * 10);
+  height: calc(var(--px) * 13);
+  font: var(--medium);
   color: var(--ink);
-  background: var(--night) url('../art/objets/os.svg') center / 70% no-repeat;
-  border: calc(var(--u) * 0.35) solid var(--ink);
-  border-radius: 4px 6px 3px 5px;
+  background: #1f3050 url('../art/objets/os.png') center / calc(var(--third) * 19) no-repeat;
+  border: var(--px) solid var(--ink);
 }
-#cards b:nth-child(odd) { transform: rotate(-2deg); }
-#cards b:nth-child(even) { transform: rotate(1.5deg); }
-#cards .told { background: var(--bone); animation: turn-card 0.35s ease-out; }
+#cards .told { background: var(--bone); animation: turn-card 0.3s steps(4); }
 @keyframes turn-card { from { scale: 0 1; } }
-#cards.ready .told { background: var(--ochre); }
+#cards.ready .told { background: var(--flame); }
 #cards .told.liar { color: var(--bone); background: var(--rust); text-decoration: line-through; }
 #cards:hover b { border-color: var(--moss-light); }
 
@@ -501,122 +512,107 @@ body.in-menu #sound-btn { right: 12px; }
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: calc(var(--table-h) + var(--u) * 1.2);
+  bottom: calc(var(--table-h) + var(--px) * 2);
   transform: translateX(-50%);
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--u) * 0.8);
+  gap: var(--px);
 }
 #side-0.active #tools { display: flex; }
+#tools button, #dialogue, #dialogue form button {
+  border: calc(var(--t) * 4) solid transparent;
+  border-image: url('../art/menu/cadre.png') 4 fill / calc(var(--t) * 4);
+}
 #tools button {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 0.8);
-  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.4);
-  font-size: calc(var(--u) * 2.6);
+  gap: calc(var(--t) * 3);
+  padding: 0 calc(var(--t) * 3);
   white-space: nowrap;
   color: var(--ink);
-  background: var(--bone);
-  border: none;
-  clip-path: polygon(0 8%, 60% 0, 100% 10%, 98.5% 55%, 100% 94%, 35% 100%, 1% 92%, 2% 45%);
+  background: none;
   cursor: pointer;
 }
-#tools button:hover { background: var(--ochre); }
-#tools .long { margin-right: calc(var(--u) * -0.8); }
-#tools #denounce .long { margin: 0 0 0 calc(var(--u) * -0.8); }
-#sacrifice .left::after { content: ''; display: inline-block; width: calc(var(--u) * 3.4); height: calc(var(--u) * 1.5); margin-left: calc(var(--u) * 0.6); background: url('../art/objets/os.svg') center / contain no-repeat; }
+#tools button:hover { filter: sepia(1) saturate(2.2); }
+#tools .long { margin-right: calc(var(--t) * -3); }
+#tools #denounce .long { margin: 0 0 0 calc(var(--t) * -3); }
+#sacrifice .left { display: flex; align-items: center; }
+#sacrifice .left::after { content: ''; width: calc(var(--t) * 19); height: calc(var(--t) * 11); margin-left: calc(var(--t) * 2); background: url('../art/objets/os.png') 0 0 / 100% 100%; }
 
-#relic { position: absolute; right: calc(var(--u) * 1); bottom: calc(var(--table-h) - var(--u) * 5.2); height: calc(var(--u) * 4.4); transform: rotate(-6deg); }
+#relic { position: absolute; right: 0; bottom: calc(var(--table-h) - var(--px) * 7); width: calc(var(--third) * 60); height: calc(var(--third) * 28); }
 #relic.spent { opacity: 0.35; }
 
 /* Trouvaille : la plaque dans son tiroir */
 #find {
   position: fixed;
   z-index: 7;
-  left: 50%;
-  top: calc(var(--u) * 14);
-  width: calc(var(--u) * 44);
-  aspect-ratio: 420 / 260;
-  translate: -50% 0;
-  background: url('../art/objets/tiroir.svg') center / contain no-repeat;
-  animation: arrive 0.6s ease-out;
+  left: calc(50% - var(--px) * 46);
+  top: calc(var(--px) * 24);
+  width: calc(var(--px) * 92);
+  height: calc(var(--px) * 58);
+  background: url('../art/objets/tiroir.png') 0 0 / 100% 100%;
+  animation: arrive 0.6s steps(8);
 }
-.plaque {
+.plaque, #find .page {
   position: absolute;
-  left: 19%;
-  top: 10%;
-  width: 62%;
-  aspect-ratio: 260 / 120;
   display: grid;
   place-content: center;
   text-align: center;
   color: var(--ink);
-  font-size: calc(var(--u) * 2.1);
-  line-height: 1.1;
-  background: url('../art/objets/plaque.svg') center / contain no-repeat;
 }
-.plaque b { font-family: var(--font-sc); font-weight: normal; font-size: calc(var(--u) * 4.6); line-height: 1; }
+.plaque { left: calc(var(--px) * 16); top: calc(var(--px) * 5); width: calc(var(--px) * 60); height: calc(var(--px) * 28); background: url('../art/objets/plaque.png') 0 0 / 100% 100%; }
+.plaque b { font: var(--medium); }
 
 #find[data-item='plaque'] .page, #find[data-item='page'] .plaque { display: none; }
-.page {
-  position: absolute;
-  left: 20%;
-  top: -22%;
-  width: 60%;
-  aspect-ratio: 260 / 200;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  color: var(--ink);
-  font-size: calc(var(--u) * 2.5);
-  line-height: 1.25;
-  background: url('../art/objets/page.svg') center / contain no-repeat;
-}
-.page b { max-width: calc(var(--u) * 22); font-family: var(--font-sc); font-weight: normal; font-size: calc(var(--u) * 3.6); line-height: 1; overflow-wrap: anywhere; }
-#find .piece { display: none; position: absolute; inset: 0; margin: auto; height: 100%; }
+#find .page { left: calc(var(--px) * 15); top: calc(var(--px) * -13); width: calc(var(--px) * 62); height: calc(var(--px) * 48); padding-bottom: calc(var(--px) * 3); background: url('../art/objets/page.png') 0 0 / 100% 100%; }
+#find .page b { max-width: calc(var(--px) * 54); font: var(--medium); line-height: 0.9; overflow-wrap: anywhere; }
+#find .piece { display: none; position: absolute; left: calc(var(--px) * 16); top: 0; width: calc(var(--px) * 60); height: calc(var(--px) * 60); }
 #find[data-item='piece'] { background: none; }
 #find[data-item='piece'] .piece { display: block; }
 #find[data-item='piece'] :is(.plaque, .page) { display: none; }
 
 /* Lettres qui s'effacent : page, tombe et dernière nuit */
-:is(#page-name, #grave-name, #letters) i { font-style: normal; transition: opacity 2.2s ease-in; }
+:is(#page-name, #grave-name, #letters) i { font-style: normal; transition: opacity 2.2s steps(6); }
 :is(#page-name, #grave-name, #letters) .gone { opacity: 0.16; }
 #letters {
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: calc(var(--u) * 2.2);
+  bottom: calc(var(--px) * 3);
   transform: translateX(-50%);
-  font-family: var(--font-sc);
-  font-size: min(calc(var(--u) * 5.4), calc(var(--u) * 36 / var(--n, 5)));
-  line-height: 1.1;
+  font: var(--large);
+  font-size: min(calc(var(--t) * 20), calc(var(--px) * 106 / var(--n, 5)));
   white-space: nowrap;
-  color: var(--bone);
 }
 
 /* L'œil de verre : le prochain dé au fond de la pupille */
-#eye { position: absolute; left: calc(var(--u) * 1); bottom: calc(var(--table-h) - var(--u) * 7.6); width: calc(var(--u) * 7); aspect-ratio: 1; display: grid; place-content: center; background: url('../art/objets/oeil.svg') center / contain no-repeat; }
-#eye b { font-size: calc(var(--u) * 3); line-height: 1; color: var(--ochre); }
+#eye { position: absolute; left: 0; bottom: calc(var(--table-h) - var(--px) * 11); width: calc(var(--t) * 24); height: calc(var(--t) * 24); display: grid; place-content: center; background: url('../art/objets/oeil.png') 0 0 / 100% 100%; }
+#eye b { font: var(--small); line-height: 1; color: var(--flame); }
 
 #blackout { position: fixed; inset: 0; z-index: 11; background: var(--ink); }
 
 /* La tombe */
 #grave { align-items: end; }
-#grave .tomb { position: relative; width: calc(var(--u) * 78); height: calc(var(--u) * 86); margin-bottom: calc(var(--u) * -2); padding-top: calc(var(--u) * 21); color: var(--ink); }
-#grave p { margin: 0; font-size: calc(var(--u) * 3.6); line-height: 1.25; }
-#grave #grave-name { font-family: var(--font-sc); font-size: calc(var(--u) * 8); line-height: 1.1; overflow-wrap: anywhere; padding: 0 calc(var(--u) * 9); }
-#grave .verse { white-space: pre-line; margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3); }
+#grave .tomb { width: calc(var(--px) * 142); height: calc(var(--px) * 154); padding-top: calc(var(--px) * 32); color: var(--ink); background-image: url('../art/decor/tombe-haute.png'); }
+#grave p { margin: 0; font: var(--medium); }
+#grave p:first-child { font: var(--gothic-large); }
+#grave #grave-name { font: var(--large); overflow-wrap: anywhere; padding: calc(var(--px) * 1) calc(var(--px) * 10); }
+#grave .verse { white-space: pre-line; margin-top: calc(var(--px) * 2); font: var(--small); }
 #grave.clean .dust { display: none; }
 /* La poussière part en trois coups de manche */
-.dust { position: absolute; inset: 22% 13% 34%; background: var(--bone-dim); clip-path: polygon(3% 6%, 30% 0, 64% 5%, 97% 1%, 100% 34%, 96% 70%, 99% 96%, 66% 100%, 38% 95%, 4% 99%, 0 60%, 4% 30%); }
-#grave.dusted .dust { animation: wipe 2.3s ease-in-out forwards; }
+.dust { position: absolute; inset: 19% 8% 34%; background: url('../art/decor/poussiere.png') 0 0 / calc(var(--px) * 32); }
+#grave.dusted .dust { animation: wipe 2.3s steps(1) forwards; }
 @keyframes wipe {
-  0%        { transform: none; opacity: 1; }
-  25%       { transform: translateX(5%) scaleX(0.95); opacity: 0.8; }
-  33%       { transform: translateX(3%) scaleX(0.95); opacity: 0.8; }
-  60%       { transform: translateX(14%) scaleX(0.8); opacity: 0.5; }
-  68%       { transform: translateX(11%) scaleX(0.8); opacity: 0.5; }
-  100%      { transform: translateX(60%) scaleX(0.2); opacity: 0; }
+  0% { clip-path: inset(0); }
+  8% { clip-path: inset(0 0 0 12%); }
+  16% { clip-path: inset(0 0 0 25%); }
+  24% { clip-path: inset(0 0 0 36%); }
+  44% { clip-path: inset(0 0 0 48%); }
+  52% { clip-path: inset(0 0 0 60%); }
+  60% { clip-path: inset(0 0 0 70%); }
+  80% { clip-path: inset(0 0 0 82%); }
+  90% { clip-path: inset(0 0 0 92%); }
+  100% { clip-path: inset(0 0 0 100%); opacity: 0; }
 }
 
 /* ----- Dialogues ----- */
@@ -624,96 +620,89 @@ body.in-menu #sound-btn { right: 12px; }
   position: fixed;
   z-index: 12;
   left: 50%;
-  bottom: max(1.5vh, env(safe-area-inset-bottom));
+  bottom: max(calc(var(--px) * 3), env(safe-area-inset-bottom));
   translate: -50% 0;
-  width: min(96vw, calc(var(--u) * 104));
-  min-height: calc(var(--u) * 21);
+  width: min(96vw, calc(var(--px) * 188));
+  min-height: calc(var(--px) * 40);
   display: flex;
   align-items: stretch;
-  gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 2.4) calc(var(--u) * 4);
+  gap: calc(var(--t) * 7);
+  padding: calc(var(--t) * 4) calc(var(--t) * 7);
   color: var(--ink);
-  background: var(--bone);
-  border: calc(var(--u) * 0.6) solid var(--ink);
-  outline: calc(var(--u) * 0.35) solid var(--bone-dim);
-  border-radius: 6px 3px 8px 4px;
   cursor: pointer;
 }
-#dialogue .face { flex: none; width: calc(var(--u) * 13); object-fit: cover; object-position: top; background: var(--night); border: calc(var(--u) * 0.4) solid var(--ink); }
+/* Le visage, à l'échelle du texte */
+#dialogue .face { --px: var(--t); position: relative; flex: none; align-self: start; width: calc(var(--t) * 50); height: calc(var(--t) * 62); overflow: hidden; background: var(--night); border: var(--t) solid var(--ink); }
+#dialogue .face img { position: absolute; left: calc(var(--t) * -28); top: calc(var(--t) * -19); }
 #dialogue .speech { flex: 1; min-width: 0; text-align: left; }
-#dialogue .speaker { font-family: var(--font-sc); font-size: calc(var(--u) * 3); line-height: 1.1; color: var(--rust); }
-#dialogue p { margin: calc(var(--u) * 0.4) 0 0; font-size: max(17px, calc(var(--u) * 3)); line-height: 1.3; }
+#dialogue .speaker { font: var(--medium); color: var(--rust); }
+#dialogue p { margin: var(--t) 0 0; font: var(--read); }
 #dialogue .rest { visibility: hidden; }
 #dialogue.narration .speech { text-align: center; align-self: center; }
-#dialogue.ready::after { content: ''; position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 1.4); width: calc(var(--u) * 5); height: calc(var(--u) * 2.2); background: url('../art/objets/os.svg') center / contain no-repeat; animation: nudge 0.6s ease-in-out infinite alternate; }
-@keyframes nudge { to { transform: translateX(calc(var(--u) * 0.8)); } }
-#dialogue .menu { flex-flow: row wrap; justify-content: center; margin-top: calc(var(--u) * 1.2); }
-#dialogue .menu button { min-width: 0; font-size: max(17px, calc(var(--u) * 2.9)); padding-inline: max(34px, calc(var(--u) * 6)); }
-#dialogue form { display: flex; gap: 10px; margin-top: calc(var(--u) * 1.2); }
-#dialogue input { flex: 1; min-width: 0; padding: 4px 10px; font: inherit; font-size: max(17px, calc(var(--u) * 3)); color: var(--ink); background: none; border: none; border-bottom: 3px solid var(--ink); outline: none; }
+#dialogue.ready::after { content: ''; position: absolute; right: calc(var(--t) * 3); bottom: 0; width: calc(var(--t) * 19); height: calc(var(--t) * 11); background: url('../art/objets/os.png') 0 0 / 100% 100%; animation: nudge 0.8s steps(1) infinite; }
+@keyframes nudge { 50% { transform: translateX(calc(var(--t) * 2)); } }
+#dialogue .menu { flex-flow: row wrap; justify-content: center; margin-top: calc(var(--t) * 4); }
+#dialogue .menu button { min-width: 0; font: var(--read); }
+#dialogue form { display: flex; gap: calc(var(--t) * 4); margin-top: calc(var(--t) * 4); }
+#dialogue input { flex: 1; min-width: 0; padding: calc(var(--t) * 1) calc(var(--t) * 4); font: var(--medium); color: var(--ink); background: none; border: none; border-bottom: var(--t) solid var(--ink); border-radius: 0; outline: none; }
 #dialogue input:focus { border-color: var(--rust); }
-#dialogue form button { padding: 4px 22px; font-size: max(17px, calc(var(--u) * 2.8)); color: var(--bone); background: var(--ink); border: none; cursor: pointer; }
+#dialogue form button { padding: 0 calc(var(--t) * 7); color: var(--ink); background: none; cursor: pointer; }
 
 /* ===== Écrans en hauteur (téléphone) ===== */
 @media (max-aspect-ratio: 1/1) {
-  :root { --cell: calc(var(--u) * 8.3); --table-h: calc(var(--u) * 12); }
-  .table { grid-template: 'p1' calc(var(--u) * 12) 'b1' auto 'mid' auto 'b0' auto 'p0' calc(var(--u) * 12) / 1fr; padding: 0; align-content: center; gap: calc(var(--u) * 0.6); }
-  .slab { display: none; }
-  .stele { background-position: top calc(var(--u) * -10) center; }
-  .info { position: relative; z-index: 2; width: calc(var(--u) * 38); display: flex; align-items: end; }
+  .table { grid-template: 'p1' calc(var(--px) * 21) 'b1' auto 'mid' auto 'b0' auto 'p0' calc(var(--px) * 21) / 1fr; padding: 0; align-content: center; gap: var(--px); }
+  .slab, .info::before { display: none; }
+  .stele { background-position: top calc(var(--px) * -18) center; }
+  .cells { gap: 0; }
+  .cell { margin-top: calc(var(--px) * -1); }
+  .col-score { line-height: calc(var(--px) * 7); }
+  .info { position: relative; z-index: 2; width: calc(var(--px) * 70); display: flex; align-items: end; }
   #side-1 .info { grid-area: p1; }
   #side-0 .info { grid-area: p0; }
-  .figure { position: relative; inset: auto; flex: none; width: calc(var(--u) * 9.5); height: 100%; transform: none; }
-  .plate { position: relative; flex: 1; width: auto; grid-template: auto auto / auto 1fr; align-content: center; padding: 0 0 0 calc(var(--u) * 1); }
-  .tray { grid-area: 1 / 2 / 3 / 3; width: calc(var(--u) * 19); justify-self: end; }
-  .tray .die { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
-  .name { font-size: calc(var(--u) * 1.9); white-space: normal; line-height: 1; align-self: end; }
-  .total { font-size: calc(var(--u) * 5); align-self: start; }
-  .icon-btn { width: 36px; height: 36px; top: 6px; right: 6px; }
-  #sound-btn { right: 46px; }
-  body.in-menu #sound-btn { right: 6px; }
+  .figure { --px: var(--third); position: relative; left: auto; bottom: auto; flex: none; width: 24%; height: 100%; overflow: hidden; transform: none; }
+  .portrait { position: absolute; left: calc(50% - var(--third) * 52); top: calc(var(--third) * -12); }
+  .plate { position: relative; flex: 1; width: auto; height: auto; grid-template: auto auto / auto 1fr; align-content: center; padding: 0 0 0 calc(var(--px) * 2); }
+  .tray { --px: var(--t); grid-area: 1 / 2 / 3 / 3; justify-self: end; }
+  .name { font: var(--small); line-height: 1; white-space: normal; align-self: end; }
+  .total { align-self: start; }
   .gaze { visibility: hidden; }
-  #epitaph { top: calc(var(--u) * 0.5); bottom: auto; display: block; font-size: calc(var(--u) * 1.9); }
-  #epitaph b { font-size: calc(var(--u) * 3); }
-  #cards { top: calc(var(--u) * 0.5); bottom: auto; gap: calc(var(--u) * 0.6); }
-  #cards b { width: calc(var(--u) * 3.2); height: calc(var(--u) * 4.2); font-size: calc(var(--u) * 3); }
-  #tools { flex-direction: row; bottom: calc(var(--u) * -4.2); gap: calc(var(--u) * 0.5); }
-  #tools button { font-size: calc(var(--u) * 2.1); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); }
+  #epitaph { top: var(--px); bottom: auto; display: block; }
+  #cards { top: var(--px); bottom: auto; gap: var(--px); }
+  #cards b { width: calc(var(--px) * 8); height: calc(var(--px) * 9); border-width: var(--t); }
+  #tools { flex-direction: row; bottom: calc(var(--px) * -7); gap: var(--t); }
+  #tools button { padding: 0 var(--t); }
   #tools :is(kbd, .long) { display: none; }
   #tools .short { display: inline-block; }
   #tools .short::first-letter { text-transform: uppercase; }
-  #letters { top: calc(var(--u) * 0.8); bottom: auto; font-size: min(calc(var(--u) * 3.6), calc(var(--u) * 19 / var(--n, 5))); }
-  #eye { left: auto; right: calc(var(--u) * -0.6); bottom: calc(var(--u) * -0.4); width: calc(var(--u) * 4.6); }
-  #eye b { font-size: calc(var(--u) * 2); }
-  #relic { right: auto; left: calc(var(--u) * -1); bottom: 0; height: calc(var(--u) * 2.8); }
-  #grave .tomb { width: calc(var(--u) * 46); height: calc(var(--u) * 66); padding-top: calc(var(--u) * 20); margin-bottom: calc(var(--u) * 12); }
-  #grave #grave-name { font-size: calc(var(--u) * 5.6); padding: 0 calc(var(--u) * 5.5); }
-  #grave p { font-size: calc(var(--u) * 2.8); }
-  #grave .verse { font-size: calc(var(--u) * 2.4); }
-  #dialogue { padding: 12px 14px 26px; gap: 12px; }
-  #dialogue .face { width: 64px; height: 92px; }
-  #dialogue .speaker { font-size: 20px; }
+  #letters { top: calc(var(--px) * 1); bottom: auto; font-size: min(calc(var(--t) * 15), calc(var(--px) * 50 / var(--n, 5))); }
+  #eye { --t: var(--third); left: auto; right: calc(var(--px) * -2); bottom: 0; width: calc(var(--px) * 9); height: calc(var(--px) * 9); }
+  #relic { right: auto; left: calc(var(--px) * -18); bottom: 0; }
+  #find { --px: var(--mid); }
+
+  #title { grid-template-rows: calc(var(--px) * 62) auto 1fr; }
+  h1 img { width: calc(var(--half) * 172); height: calc(var(--half) * 37); }
+  .tagline { font: var(--small); padding-inline: calc(var(--px) * 3); }
+  #title .tomb { width: calc(var(--px) * 84); height: calc(var(--px) * 112); padding-top: calc(var(--px) * 28); background-image: url('../art/decor/tombe-etroite.png'); }
+  #title .menu button { min-width: calc(var(--px) * 76); }
+  #grave .tomb { width: calc(var(--px) * 84); height: calc(var(--px) * 122); padding-top: calc(var(--px) * 28); margin-bottom: calc(var(--px) * 20); background-image: url('../art/decor/tombe-etroite.png'); }
+  #grave #grave-name { font: var(--medium); padding: calc(var(--px) * 1) calc(var(--px) * 5); }
+
+  #dialogue { padding: calc(var(--t) * 3) calc(var(--t) * 4) calc(var(--t) * 10); gap: calc(var(--t) * 5); }
+  #dialogue .face { width: calc(var(--t) * 38); height: calc(var(--t) * 56); }
+  #dialogue .face img { left: calc(var(--t) * -34); top: calc(var(--t) * -22); }
   #dialogue .menu { flex-direction: column; align-items: center; }
-  #dialogue .menu button { max-width: 100%; white-space: normal; line-height: 1.15; }
-  .tagline { font-size: calc(var(--u) * 2.6); }
-  #title .tomb { width: calc(var(--u) * 46); }
-  .menu .story-item { min-width: calc(var(--u) * 37); font-size: calc(var(--u) * 3); }
-  .placard { border-width: 34px; border-image-width: 34px; padding: 4px; }
-  h2 { font-size: min(2.6rem, 9vw); white-space: nowrap; }
-  .demo { flex-wrap: nowrap; gap: 8px; }
-  .fig { align-content: start; }
-  .fig figcaption { max-width: 120px; font-size: 0.95rem; line-height: 1.15; }
-  .mini-cell { width: 38px; height: 38px; padding: 5px 4px 3px; }
-  .mini-tray { width: 100px; height: 40px; }
-  .mini-tray .die { width: 24px; height: 24px; }
-  .placard .menu button { min-width: 240px; }
+  #dialogue .menu button { max-width: 100%; white-space: normal; }
+  .placard { border-width: calc(var(--t) * 14); border-image-width: calc(var(--t) * 14); padding: 0; }
+  .demo { gap: calc(var(--t) * 4); }
+  .demo .fig { align-content: start; }
+  .fig figcaption { max-width: calc(var(--t) * 52); line-height: 1; }
+  .mini-cell { --px: calc(var(--t) * 0.75); }
+  .mini-tray { --px: calc(var(--t) * 0.75); width: calc(var(--px) * 64); height: calc(var(--px) * 28); }
 }
 
-/* Fenêtres peu hautes : le placard se resserre */
-@media (max-height: 720px) {
-  .page { min-height: 340px; }
-  .page p { margin-bottom: 8px; }
-  .mini-cell { width: 36px; height: 36px; padding: 5px 4px 3px; }
+/* Téléphone couché */
+@media (max-height: 450px) and (min-aspect-ratio: 1/1) {
+  #title .menu button:not(.story-item) { font: var(--small); padding-block: calc(var(--t) * 3); }
 }
 
 @media (prefers-reduced-motion: reduce) {

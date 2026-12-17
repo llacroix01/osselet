@@ -4,6 +4,7 @@ import { CONFIG } from './config.js';
 import { createGame, rollDie, withDie, placeDie, isOver, winner, scores, validColumns, countInColumn } from './jeu/game.js';
 import { chooseColumn } from './jeu/ai.js';
 import { emit } from './events.js';
+import './interface/pixels.js';
 import * as ui from './interface/ui.js';
 import { buildHowto } from './interface/howto.js';
 import { initAudio } from './interface/audio.js';
@@ -96,6 +97,8 @@ async function play(id, col) {
 
   ui.clearTray(placed.player);
   ui.render(result.afterPlace, { placed });
+  await ui.land(placed.player);
+  if (id !== gameId) return;
   const count = countInColumn(result.afterPlace.boards[placed.player][col], placed.value);
   emit('place', { ...placed, count });
 
@@ -129,7 +132,7 @@ function endGame() {
   else title = `${names[w]} l'emporte`;
   $('#end-title').textContent = title;
   // Le vainqueur prend la pose (en cas d'égalité : l'adversaire, qui n'en revient pas)
-  $('#end-portrait').src = `art/personnages/${portraits[w === 0 ? 0 : 1]}.svg`;
+  $('#end-portrait').src = `art/personnages/${portraits[w === 0 ? 0 : 1]}.png`;
   $('#end-detail').textContent = `${names[0]} ${a} · ${b} ${names[1]}`;
   showScreen('end');
 }

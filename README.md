@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://llacroix01.github.io/osselet/"><img src="art/menu/logo.svg" alt="Osselet" width="560"></a>
+  <a href="https://llacroix01.github.io/osselet/"><img src="art/menu/logo-readme.png" alt="Osselet" width="560"></a>
 </p>
 
 <p align="center"><em>La nuit, les morts misent leurs os.</em></p>
@@ -38,13 +38,14 @@ La souris marche partout : survol et clic.
 
 ## Direction artistique
 
-**Une gravure sur bois, dans un ossuaire, la nuit.** Tout est dessiné pour ce projet.
+**Du pixel art, dans un ossuaire, la nuit, à la bougie.** Tout est dessiné pour ce projet.
 
-- **Trait** : aplats, gros contour d'encre, ombres en coups de gouge. Jamais de dégradé ni de flou.
-- **Palette** : encre, bleu nuit, vert-de-gris, os, ocre. La rouille est réservée au danger.
-- **Objets** : les grilles sont des niches funéraires, les boîtes à dés des cercueils, les menus une pierre tombale et un placard imprimé.
-- **Personnages** : le fossoyeur (vous), Le Mousse, La Diseuse, Le Vieux Borgne et le Sacristain.
-- **Police** : IM Fell English (licence libre OFL, voir `fonts/OFL.txt`).
+- **Pixels** : l'écran fait 180 pixels de haut, et chaque pixel dessiné couvre un nombre entier de pixels réels.
+- **Lumière** : les bougies éclairent les murs et les visages, avec une trame de points au lieu de dégradés. Elles vacillent.
+- **Palette** : bleu nuit, vert-de-gris, os, ocre, bois. La rouille est réservée au danger.
+- **Mouvement** : tout avance image par image, rien ne glisse.
+- **Personnages** : le fossoyeur (vous), le Mousse, la Diseuse, le Vieux Borgne et le Sacristain.
+- **Polices** : Jersey 10, Jersey 15 et Jacquard 12 (licence libre OFL, voir `fonts/OFL.txt`).
 
 ## Pour les développeurs
 
@@ -70,6 +71,7 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
 | `js/jeu/ai.js` | Stratégies d'IA : `easy` (hasard), `medium` (glouton), `hard` (expectimax sur 3 coups) |
 | `js/events.js` | Bus d'événements `on` / `emit` |
 | `js/interface/audio.js` | Musique et bruitages, synthétisés en Web Audio (aucun fichier son) |
+| `js/interface/pixels.js` | Taille d'un pixel selon l'écran, pour que tous soient identiques |
 | `js/interface/ui.js` | Rendu des plateaux, animations des dés, souris et clavier en partie |
 | `js/interface/howto.js` | Écran « Comment jouer » : pages illustrées avec de vrais dés |
 | `js/main.js` | Écrans (titre, comment jouer, fin), navigation au clavier, boucle de partie |
@@ -96,8 +98,8 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
 - **Nouvelle nuit** : écrire ses textes dans `js/histoire/textes.js`, créer `js/histoire/night5.js` sur le modèle des autres, l'ajouter à `scenes` dans `js/histoire/story.js`, puis l'enchaîner avec `goTo('nom')`.
 - **Nouveau niveau d'IA** : ajouter une fonction dans `AI` (`js/jeu/ai.js`) et une entrée dans `CONFIG.levels`. Le bouton apparaît tout seul dans le menu. `searchLevel(n)` crée une IA qui simule `n` coups.
 - **Variante de règles** : modifier `js/jeu/game.js`, puis ajouter un test dans `tools/tests.html`.
-- **Modifier un dessin ou la palette** : éditer `tools/art.mjs`, puis lancer `node tools/art.mjs`. Les couleurs sont dans `C`, à reporter dans `:root` de `css/style.css`.
-- **Nouvel adversaire** : déposer son portrait dans `art/personnages/` et donner son nom de fichier dans `CONFIG.levels` (`portrait`).
+- **Modifier un dessin ou la palette** : éditer `tools/art.mjs`, puis lancer `node tools/art.mjs`. Les couleurs sont dans `PALETTE`, celles des textes et des cadres dans `:root` de `css/style.css`.
+- **Nouvel adversaire** : dessiner son portrait dans `tools/art.mjs` (104 × 120 pixels, deux vues côte à côte), qui l'écrit dans `art/personnages/`, et donner son nom de fichier dans `CONFIG.levels` (`portrait`).
 - **Nouvelle page de règles** : ajouter un `<article class="page">` dans `#howto` (`index.html`) et, si besoin, une illustration dans `demos` (`js/interface/howto.js`).
 - **Nouveau mode de jeu** : ajouter un bouton dans `#quick-menu` (`index.html`) et son action dans `js/main.js`, puis décrire la partie dans `quickMatch` (joueurs, niveau).
 
