@@ -10,6 +10,7 @@ import { buildHowto } from './interface/howto.js';
 import { showTrophies, tally } from './interface/vitrine.js';
 import { catchUp } from './trophees.js';
 import { initAudio } from './interface/audio.js';
+import { initDecor } from './interface/decor.js';
 import { initStory } from './histoire/story.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -199,15 +200,19 @@ function openTitle() {
   gameId++;
   ui.disableInput();
   updateTitle();
-  toggleQuickMenu(false);
+  showMenu('main');
   showScreen('title');
 }
 
-// « Partie rapide » : un sous-menu gravé sur la même tombe
-function toggleQuickMenu(open) {
-  $('#main-menu').classList.toggle('hidden', open);
-  $('#quick-menu').classList.toggle('hidden', !open);
-  $(open ? '[data-action=ai]' : '[data-action=quick]').focus();
+// « Partie rapide » et « Recommencer ? » : des sous-menus gravés sur la même tombe
+const MENUS = { main: null, quick: '[data-action=ai]', wipe: '#wipe-menu [data-action=back]' };
+let openMenu = 'main';
+function showMenu(name) {
+  const from = openMenu;
+  openMenu = name;
+  for (const m of Object.keys(MENUS)) $(`#${m}-menu`).classList.toggle('hidden', m !== name);
+  const back = { quick: '[data-action=quick]', wipe: '#wipe' }[from];
+  $(MENUS[name] ?? back ?? '[data-action=story]').focus();
 }
 
 function startQuick(mode) {
@@ -268,9 +273,11 @@ function updateOptions() {
 
 // L'écran-titre suit l'histoire : qui s'est levé de table n'y attend plus
 function updateTitle() {
-  const { label, endings } = story.progress();
+  const { label, endings, started } = story.progress();
   catchUp('ending', endings);
+  $('#story-label').textContent = started ? 'Continuer' : 'La Nuit du Fossoyeur';
   $('#story-progress').textContent = label;
+  $('#wipe').classList.toggle('hidden', !started);
   $('#trophy-tally').textContent = tally();
   $('#rival-you').classList.toggle('hidden', endings.includes('candle'));
   $('#rival-host').classList.toggle('hidden', endings.includes('name'));
@@ -278,10 +285,12 @@ function updateTitle() {
 
 const actions = {
   story: () => story.start(),
-  quick: () => toggleQuickMenu(true),
+  wipe: () => showMenu('wipe'),
+  'confirm-wipe': () => story.start({ fresh: true }),
+  quick: () => showMenu('quick'),
   ai: () => startQuick('ai'),
   duo: () => startQuick('2p'),
-  back: () => toggleQuickMenu(false),
+  back: () => showMenu('main'),
   replay: () => startGame(),
   trophies: openTrophies,
   howto: openHowto,
@@ -295,7 +304,7 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action], [data-page]');
   if (!btn) return;
   actions[btn.dataset.action]?.();
-  if (!['ai', 'duo', 'replay', 'story'].includes(btn.dataset.action)) emit('select');
+  if (!['ai', 'duo', 'replay', 'story', 'confirm-wipe'].includes(btn.dataset.action)) emit('select');
   // Sans quoi Entrée, en pleine partie, rappuierait sur la cloche
   if (btn.id === 'sound-btn') {
     btn.blur();
@@ -344,8 +353,8 @@ document.addEventListener('keydown', (e) => {
     emit('select');
   } else if (e.key === 'Escape') {
     if (screen.id !== 'title') openTitle();
-    else if (!$('#quick-menu').classList.contains('hidden')) {
-      toggleQuickMenu(false);
+    else if (openMenu !== 'main') {
+      showMenu('main');
       emit('select');
     }
   }
@@ -361,6 +370,7 @@ ui.init({
 });
 
 initAudio(() => settings.sound);
+initDecor();
 const story = initStory(table);
 updateOptions();
 seat(quickMatch());

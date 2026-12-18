@@ -181,12 +181,13 @@ const FLAMMES = [
 ];
 const flamme = (x, y, f) => sprite(FLAMMES[f % 3], x, y, { '#': ['ocre', 4, 1], o: ['ocre', 5, 1] });
 
-function cierge(x, y, h, f) {
+function cierge(x, y, h, f, eteint = false) {
   rect(x - 1, y - h, 5, h + 1, 'encre');
   rect(x, y - h + 1, 3, h - 1, 'os', (i, j) => 4 - i * 0.9 - j * 0.08);
   px(x + 3, y - h + 3, 'os', 3);
   px(x + 1, y - h, 'encre');
-  flamme(x, y - h - 5, f);
+  if (!eteint) flamme(x, y - h - 5, f);
+  else px(x + 1, y - h - 1, 'rouille', 4, 1); // la mèche rougeoie encore
 }
 
 // Un os entre deux points, horizontal ou vertical de préférence
@@ -509,7 +510,9 @@ image('decor/mur', 36, 18, () => rect(0, 0, 36, 18, 'pierre', (x, y) => brique(x
 
 const AL = 180;
 const AH = 216;
-image('decor/alcove', AL, AH, (f) => {
+const CIERGES = [[AL / 2 - 37, 12], [AL / 2 + 35, 14]];
+// soufflee : 0 ou 1, la bougie que l'on vient d'éteindre (sa lumière s'en va avec)
+const alcove = (soufflee = null) => (f) => {
   const cx = AL / 2;
   const s = AH - 138; // sommet de l'arc
   rect(0, 0, AL, AH, 'pierre', (x, y) => brique(x, y, AH) + 0.4);
@@ -527,18 +530,41 @@ image('decor/alcove', AL, AH, (f) => {
     (y > s + 60 ? (AH - y) % 12 === 0 : Math.floor(Math.atan2(y - s - 60, x - cx) * 11) !== Math.floor(Math.atan2(y - s - 60, x + 1 - cx) * 11))
       ? 1 : 3.1 + grain(x, y) * 0.6);
   crane(cx - 5, s - 2, 4);
-  [[cx - 37, 12], [cx + 35, 14]].forEach(([x, h], k) => {
+  CIERGES.forEach(([x, h], k) => {
     rect(x - 5, AH - 63, 13, 4, 'encre');
     rect(x - 4, AH - 62, 11, 2, 'mousse', 4);
-    cierge(x, AH - 64, h, f + k);
+    cierge(x, AH - 64, h, f + k, k === soufflee);
   });
-}, {
-  images: 3,
-  ombre: 0.75,
-  lumieres: (f) => [[AL / 2 - 35, AH - 64, 50 + (f % 2) * 3, 1.7], [AL / 2 + 36, AH - 66, 50 + ((f + 1) % 2) * 3, 1.7], [AL / 2 + 37, AH - 20, 55, 1.1]],
-});
+};
+const feuxAlcove = (soufflee) => (f) =>
+  [[AL / 2 - 35, AH - 64, 50 + (f % 2) * 3, 1.7], [AL / 2 + 36, AH - 66, 50 + ((f + 1) % 2) * 3, 1.7], [AL / 2 + 37, AH - 20, 55, 1.1]]
+    .map((feu, k) => (k === soufflee ? [feu[0], feu[1], 26, 0.5] : feu));
+image('decor/alcove', AL, AH, alcove(), { images: 3, ombre: 0.75, lumieres: feuxAlcove(null) });
+// La même, une bougie soufflée : on montre l'une ou l'autre le temps qu'elle se rallume
+for (const k of [0, 1]) image(`decor/anime/alcove-${['gauche', 'droite'][k]}`, AL, AH, alcove(k), { images: 3, ombre: 0.75, lumieres: feuxAlcove(k) });
 
-image('decor/stele', 90, 320, () => {
+// Le crâne au sommet de l'alcôve claque des dents. Hors de portée des bougies :
+// il suffit de le redessiner au même endroit (même trame : x et y calés sur 4).
+const MACHOIRE = 2;
+image('decor/anime/crane', 12, 14, (f) => {
+  const ouvert = [0, MACHOIRE, 1][f];
+  crane(1, 0, 4);
+  if (!ouvert) return;
+  rect(1, 9, 10, 2 + ouvert, null);
+  rect(3, 9, 6, ouvert + 1, 'encre');
+  sprite(CRANE.slice(9), 1, 9 + ouvert, { o: ['os', 3], O: ['os', 4], s: ['os', 2.4], '#': ['encre', 0] });
+}, { images: 3, lumieres: () => [], ombre: 0.75 });
+
+// Fumée d'une bougie soufflée
+image('decor/anime/fumee', 8, 14, (f) => {
+  for (let k = 0; k < 4; k++) {
+    const y = 12 - k * 3 - f;
+    const x = 3 + Math.round(Math.sin((k + f) * 1.7) * 1.5);
+    if (y > 0 && k <= f + 1) rect(x, y, 2 - (k & 1), 2, 'pierre', 5 - k * 0.5);
+  }
+}, { images: 4 });
+
+function steleHaut(ailes = 0) {
   rect(0, 0, 90, 320, 'encre');
   rect(9, 12, 72, 308, 'pierre', (x, y) => 2.75 - y * 0.0015 + (grain(x >> 2, y) > 0.82 ? -0.7 : 0) + (grain(x, y) > 0.97 ? 0.8 : 0));
   for (const x of [0, 82]) {
@@ -549,11 +575,17 @@ image('decor/stele', 90, 320, () => {
     rect(x - 2, 9, 12, 5, 'encre');
     rect(x ? x - 1 : 0, 10, 9, 3, 'mousse', 4.4);
   }
+  // ailes : 0 au repos, 1 et 2 de plus en plus relevées (le bout monte, la base reste)
   for (const s of [-1, 1])
-    for (let k = 0; k < 4; k++)
-      poly([[45 + s * 5, 4 + k * 2], [45 + s * (36 - k * 6), 2 + k * 3], [45 + s * (33 - k * 6), 6 + k * 3], [45 + s * 5, 9 + k * 2]], 'os', 3.9 - k * 0.5);
+    for (let k = 0; k < 4; k++) {
+      const lever = ailes * (4 - k) * 0.9;
+      poly([[45 + s * 5, 4 + k * 2], [45 + s * (36 - k * 6), 2 + k * 3 - lever], [45 + s * (33 - k * 6), 6 + k * 3 - lever], [45 + s * 5, 9 + k * 2]], 'os', 3.9 - k * 0.5);
+    }
   crane(40, 1, 4.4);
-});
+}
+image('decor/stele', 90, 320, () => steleHaut(0));
+// Le haut de la stèle, ailes battantes : posé par-dessus le temps d'un frisson
+image('decor/anime/stele-ailes', 90, 28, (f) => steleHaut(f + 1), { images: 2 });
 
 image('decor/table', 96, 80, () => {
   rect(0, 0, 96, 1, 'encre');
@@ -702,11 +734,37 @@ const clou = (x, y) => {
   rect(x, y, 2, 2, 'encre');
   px(x, y, 'ocre', 5);
 };
-image('objets/plaque', 60, 28, () => {
+const plaque = (fendue) => () => {
   rect(1, 0, 58, 28, 'encre');
   rect(0, 1, 60, 26, 'encre');
   rect(1, 1, 58, 26, 'ocre', (x, y) => (y < 1 || x < 1 ? 4.6 : y > 23 || x > 56 ? 2.2 : 3.02 - (grain(x >> 2, y) > 0.93 ? 0.7 : 0)));
   for (const [x, y] of [[3, 3], [55, 3], [3, 23], [55, 23]]) clou(x, y);
+  if (!fendue) return;
+  // Une fêlure d'un bord à l'autre, et un éclat qui manque
+  const fel = [[38, 0], [36, 5], [39, 9], [35, 14], [37, 19], [34, 23], [36, 27]];
+  for (let i = 1; i < fel.length; i++) ligne(...fel[i - 1], ...fel[i], 'encre', 0);
+  for (let i = 1; i < fel.length; i++) ligne(fel[i - 1][0] + 1, fel[i - 1][1], fel[i][0] + 1, fel[i][1], 'ocre', 4.6);
+  poly([[52, 27], [59, 19], [59, 28]], null, 0, false);
+  ligne(52, 27, 59, 20, 'encre', 0);
+};
+image('objets/plaque', 60, 28, plaque(false));
+image('objets/plaque-fendue', 60, 28, plaque(true));
+
+// Ce que les morts laissent derrière eux : on y lit des lettres, de près
+image('objets/flaque', 48, 22, () => {
+  const dans = (x, y) => ((x - 23.5) / 22) ** 2 + ((y - 11) / 9) ** 2 + Math.sin(x * 0.7) * 0.06 <= 1;
+  forme(1, 1, 46, 20, dans, 'drap', (x, y) => 2.6 + (y < 9 ? 0.6 : 0) - ((x - 23.5) / 22) ** 2);
+  forme(6, 4, 40, 17, (x, y) => ((x - 23) / 15) ** 2 + ((y - 10) / 5) ** 2 <= 1, 'drap', (x, y) => 3.3 - (y - 10) * 0.12, false);
+  for (const [x, y, w] of [[12, 6, 7], [28, 5, 5], [33, 14, 6]]) rect(x, y, w, 1, 'drap', 5);
+  for (const [x, y] of [[9, 12], [22, 9], [36, 8]]) px(x, y, 'mousse', 5);
+});
+image('objets/cartes-blanches', 44, 34, () => {
+  [[-10, 4], [0, 1], [10, 4]].forEach(([dx, dy], k) => {
+    const x0 = 13 + dx;
+    poly([[x0, dy + 2], [x0 + 17, dy], [x0 + 19, dy + 27], [x0 + 2, dy + 29]], 'os', (x, y) => 4.4 - k * 0.3 - (y > dy + 24 ? 0.8 : 0));
+  });
+  rect(26, 12, 4, 1, 'os', 2.4);
+  rect(25, 16, 6, 1, 'os', 2.4);
 });
 image('objets/page', 62, 48, () => {
   const bas = (x) => 43 + [0, 1, 2, 3, 2, 1][x % 6];
@@ -868,4 +926,19 @@ image('trophees/name', 64, 68, () => {
   ligne(40, 43, 51, 12, 'encre', 0, 4);
   poly([[44, 31], [46, 16], [54, 6], [56, 14], [50, 28]], 'mousse', (x, y) => 4.6 - ((x + y) % 4 === 0 ? 1.2 : 0));
   ligne(41, 43, 52, 12, 'os', 4.6);
+});
+// Le crâne de l'alcôve, en grand, qu'un doigt d'os vient piquer : il en claque des dents
+image('trophees/curious', 64, 68, () => {
+  const z = 3;
+  const cle = { o: ['os', 3.4], O: ['os', 4.3], s: ['os', 2.6], '#': ['encre', 0] };
+  const gros = (lignes, x, y) => lignes.forEach((r, j) => [...r].forEach((c, i) => cle[c] && rect(x + i * z, y + j * z, z, z, ...cle[c])));
+  gros(CRANE.slice(0, 9), 10, 15);
+  rect(16, 42, 18, 4, 'encre');
+  gros(CRANE.slice(9), 10, 46);
+  // Le doigt, trois phalanges, venu de la droite
+  for (const [x0, x1, y] of [[56, 49, 37], [48, 43, 35], [42, 39, 33]]) {
+    rect(x1 - 1, y - 2, x0 - x1 + 3, 5, 'encre');
+    rect(x1, y - 1, x0 - x1 + 1, 3, 'os', (i, j) => 4.6 - j * 0.6);
+  }
+  for (const [x, y] of [[36, 25], [38, 21], [41, 23]]) px(x, y, 'ocre', 5, 1);
 });

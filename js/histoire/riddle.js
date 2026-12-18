@@ -62,3 +62,24 @@ export function erasedLetters(length, hits) {
   if (hits <= 1) return Math.min(hits, length);
   return Math.min(length - 1, Math.max(1, Math.round((length * hits) / LIVES)));
 }
+
+// ---------- Ce que coûtent les défaites ----------
+// Nuits perdues : la maison a repris l'objet ('claimed'), et une lettre du nom avec
+export const defeats = ({ last, seer, eye }) => [last, seer, eye].filter((v) => v === 'claimed').length;
+
+// Nuit 4, la revanche : le Sacristain prend le souvenir le plus précieux qui reste,
+// sinon une lettre de plus. null : cette lettre était la dernière, il n'y a plus rien à miser.
+export function revengePrice({ last, seer, eye }, hits) {
+  if (eye === 'taken') return 'eye';
+  if (seer === 'silent') return 'card';
+  if (last === 'kept') return 'plate';
+  return hits + 1 < LIVES ? 'letter' : null;
+}
+
+// La fin qu'appelle le registre : le nom retrouvé, sinon la bougie si au moins deux âmes
+// ont été rendues à leur nom, sinon le manteau (on a gardé, ou perdu, presque tout)
+export function chooseEnding({ last, seer, eye }, named) {
+  if (named) return 'name';
+  const freed = [last === 'given', seer === 'told', eye === 'forgiven'].filter(Boolean).length;
+  return freed >= 2 ? 'candle' : 'coat';
+}

@@ -3,6 +3,7 @@
 // Histoire : 'voice', 'sacrifice', 'card', 'gust', 'drawer', 'shield', 'farewell', 'dust', 'toll',
 // 'ending' (une fin est atteinte : 'coat', 'candle' ou 'name').
 // Trophées : 'trophy' (on vient d'en gagner un).
+// Décor : 'poke' (on touche un objet : { kind, side, col, el, handled, seen, total }).
 // Interface : 'menu' (un menu s'ouvre), 'move', 'select', 'sound' (réglage changé).
 const handlers = {};
 

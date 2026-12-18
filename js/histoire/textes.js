@@ -16,23 +16,17 @@ export const noms = {
   odile: 'Odile',
   borgne: 'Le Vieux Borgne',
   gaspard: 'Gaspard',
-  // Le nom à deviner. Ses lettres sont cachées à la fin des nuits 1, 2 et 3 (A,U,G · U,S · T,I,N) :
-  // si tu le changes, change aussi ces trois indices.
+  // Le nom à deviner. Ses lettres se lisent sur ce que laissent Élie, Odile et Gaspard
+  // (A,U,G · U,S · T,I,N : voir decor.lettres) : si tu le changes, change aussi ces trois indices.
   augustin: 'Augustin',
 };
 
-// ---------- Écran-titre et reprise ----------
+// ---------- Écran-titre ----------
 
 export const titre = {
   debut: 'Une chaise vous attend',
   nuits: ['1re nuit : Le Mousse', '2e nuit : La Diseuse', '3e nuit : Le Borgne', 'Dernière nuit : Le Sacristain'],
   fini: (vues, total) => `Rejouer une nuit · fins ${vues} sur ${total}`,
-};
-
-export const reprise = {
-  qui: 'sacristain',
-  texte: 'Votre chaise est encore tiède. Façon de parler.',
-  reponses: { resume: 'Reprendre la nuit', restart: 'Repartir du début' },
 };
 
 const nuitsARejouer = { intro: 'Le Mousse', seerIntro: 'La Diseuse', eyeIntro: 'Le Borgne', lastIntro: 'Le Sacristain' };
@@ -65,6 +59,27 @@ export const commun = {
   },
 
   tombe: 'Il creusa toutes les tombes.\nCelle-ci l’attendait.',
+  // Une nuit perdue : la maison prend une lettre en plus de l'objet
+  lettreReclamee: ['sacristain', 'Et votre nom pâlit un peu, pour la partie perdue. Vous ne le cherchiez pas, de toute façon.'],
+};
+
+// ---------- Le décor qu'on touche ----------
+// Une phrase par toucher, l'une après l'autre (bulle sans dialogue, en histoire seulement)
+export const decor = {
+  skull: ['Il claque des dents. Lui aussi a froid.', 'Clac, clac. Il rit, ou il grelotte.', 'Il a encore toutes ses dents. C’est rare, ici.'],
+  candle: ['La flamme se couche, puis se relève. Elle a l’habitude.', 'Un filet de fumée. La cire sent le miel et la cave.'],
+  face: ['Il sursaute.', 'On ne touche pas les gens, à table.', 'Il fait semblant de n’avoir rien senti.'],
+  faceToi: ['Ton visage. Il est encore là. Pour l’instant.', 'Froid. Tu t’en doutais.'],
+  tray: ['Toc. Ça sonne creux, là-dessous.', 'Le bois est vieux. Il y a du jeu dans les planches.'],
+  crest: ['Les ailes de pierre frémissent.', 'Le crâne de la stèle te regarde jouer. Il a ses favoris.'],
+  stone: ['De la poussière, épaisse comme un drap.', 'La pierre est froide. On y a gravé quelque chose, autrefois.'],
+  grid: ['Les dés frémissent dans leurs niches.', 'Chaque niche a un nom gravé. Tous effacés.'],
+  // Ce que les morts ont laissé, lu de près
+  lettres: {
+    flaque: 'Tracé du doigt dans l’eau de mer\u00a0:\u00a0A\u00a0·\u00a0U\u00a0·\u00a0G',
+    cartes: 'Deux cartes ne sont pas blanches\u00a0:\u00a0U\u00a0·\u00a0S',
+    piece: 'Au revers, gratté au couteau\u00a0:\u00a0T\u00a0·\u00a0I\u00a0·\u00a0N',
+  },
 };
 
 // ---------- Nuit 1 : Le Mousse ----------
@@ -77,6 +92,7 @@ export const nuit1 = {
   retour: (nom) => ['sacristain', `Encore vous, ${nom}. Vous tremblez moins, cette nuit.`],
   retourPlaqueGardee: ['sacristain', 'Et vous avez gardé la plaque. Il ne manque plus à ce nom que quelqu’un pour le porter.'],
   retourNomRendu: ['sacristain', 'Le petit ? Vous lui aviez rendu son nom, c’est vrai. Il l’a déjà reperdu. Ils perdent tout.'],
+  retourReclame: ['sacristain', 'La plaque du petit dort dans mon registre. Vous l’aviez perdue aux dés, souvenez-vous.'],
 
   demandeNom: 'Je tiens un registre. Votre nom, je vous prie.',
   nomInscrit: (nom) => [
@@ -94,11 +110,10 @@ export const nuit1 = {
   monNom: ['mousse', 'Dites… vous connaissez mon nom ? Je l’avais encore en montant à bord.'],
   monNomRetour: ['mousse', 'Dites… vous connaissez mon nom ?'],
   proposeOs: ['sacristain', 'Ce dé ne vous plaît pas ? Donnez un os, et vous le relancez. Vous en avez tant.'],
-  indice: [
-    ['mousse', 'Cette date, au pied de la pierre… Elle me donne froid.'],
-    ['narrator', 'Trois. Un. Cinq. Les chiffres attendent d’être réunis dans une de tes colonnes.'],
-  ],
-  epitaphe: (chiffres) => ['narrator', `« …disparu en mer le 31·5. » ${chiffres}. Trois dés dans une même colonne, peu importe l’ordre ?`],
+  // L'épitaphe, sous la poussière au pied de la stèle : on la gratte en trois fois
+  gratte: ['Tu frottes. La poussière cède un peu.', 'Des lettres apparaissent sous tes doigts.'],
+  epitaphe: '« …disparu en mer le 31·5 »',
+  dateFroide: ['mousse', 'Cette date, sur la pierre… Elle me donne froid.'],
 
   desDetruits: ['mousse', 'Oh. Pardon. On ne vous l’avait pas dit ?'],
   sesDesDetruits: ['mousse', 'Mes dés… On ne vous avait rien dit non plus ?'],
@@ -110,15 +125,26 @@ export const nuit1 = {
     ['narrator', '« Élie, mousse. Douze ans. » Quelqu’un a gravé son nom, puis l’a caché.'],
     ['narrator', 'Tu glisses la plaque contre ta poitrine. Tant que tu la portes, un coup ricochera dessus.'],
   ],
+  // Le tiroir a cédé tout seul : la plaque s'est fendue en tombant
+  plaqueFendue: [
+    ['narrator', 'Elle est fendue de haut en bas. En tombant, le tiroir l’a brisée.'],
+    ['sacristain', 'Fendue. Elle ne protégera plus personne. Il fallait l’ouvrir vous-même, ce tiroir.'],
+  ],
 
   verdict: {
     win: ['sacristain', 'Vous gagnez. Profitez-en, cela ne change jamais rien.'],
-    lose: ['sacristain', 'Perdu. La maison se sert.'],
+    lose: ['sacristain', 'Perdu. La maison se sert : ce qui était sur la table lui revient.'],
     tie: ['sacristain', 'Égalité. Chacun garde ce qu’il lui reste.'],
   },
-  revanche: ['mousse', 'Encore une ? Les chiffres, sur la pierre… Je crois qu’ils sont à moi.'],
-  indiceRevanche: ['mousse', 'Trois, un, cinq. Ensemble, dans une de vos colonnes. Peu importe l’ordre. S’il vous plaît.'],
+  revanche: ['mousse', 'Encore une ? La pierre, en bas… Je crois qu’il y a quelque chose à moi, dessous.'],
 
+  // Partie perdue : pas de choix, la plaque retourne au Sacristain
+  reclame: [
+    ['sacristain', 'La plaque, je vous prie. Ce qu’on perd à ma table reste à ma table.'],
+    ['narrator', 'Il la glisse dans son registre, entre deux pages. Le Mousse n’a rien vu.'],
+    ['mousse', 'Bon. Je chercherai encore. Je suis doué pour chercher.'],
+  ],
+  apresReclame: ['sacristain', 'Ne faites pas cette tête. Je range, c’est tout.'],
   avantChoix: ['mousse', 'Vous tenez quelque chose. Ça brille. C’est… c’est à quelqu’un ?'],
   choix: {
     qui: 'narrator',
@@ -130,7 +156,7 @@ export const nuit1 = {
     ['elie', 'Élie ! Ma mère criait ça depuis le quai. Je l’entends encore.'],
     ['elie', 'Merci, monsieur. J’espère que quelqu’un vous rendra le vôtre.'],
   ],
-  flaque: ['narrator', 'Il ne reste qu’une flaque d’eau de mer sur la chaise. Du doigt, il y a tracé trois lettres : A, U, G.'],
+  flaque: ['narrator', 'Il ne reste qu’une flaque d’eau de mer sur la chaise. Du doigt, il y a tracé quelque chose.'],
   plaqueGardee: [
     ['mousse', 'Ah. Non, bien sûr. Je me trompe souvent.'],
     ['narrator', 'Il regarde ses mains, comme si la réponse y avait été écrite, puis lavée.'],
@@ -163,6 +189,7 @@ export const nuit2 = {
   ],
   siPlaqueGardee: ['sacristain', 'Le petit cherche son nom sous les tables. Ce soir, je vous ai trouvé quelqu’un d’autre.'],
   siNomRendu: ['sacristain', 'La chaise du petit est encore mouillée. J’y ai fait asseoir quelqu’un d’autre.'],
+  siReclame: ['sacristain', 'Le petit cherche toujours son nom. Sa plaque est chez moi, au chaud. Ce soir, quelqu’un d’autre.'],
   presentation: ['sacristain', 'Elle prétend tout savoir d’avance. Ne la contredisez pas, elle est susceptible.'],
   bonsoir: [
     ['diseuse', 'Je savais que vous viendriez.'],
@@ -176,16 +203,22 @@ export const nuit2 = {
     (cartes) => ['diseuse', `Après cela, ${UN_DE[cartes[2]]}. C’est écrit, je ne fais que lire.`],
     (cartes) => ['diseuse', `Dernière carte : ${UN_DE[cartes[3]]}. Au-delà, je ne vois plus rien. C’est étrange.`],
   ],
-  enigme: [
-    ['narrator', 'Quatre cartes. Sous la dernière, une phrase grattée à l’ongle : « Trois vérités ouvrent, un mensonge ferme. »'],
-    ['narrator', 'Une annonce ne s’est pas réalisée. Quand tu sauras laquelle, touche les cartes ou appuie sur T.'],
-  ],
-  tropTot: ['narrator', 'Chaque carte annonce ton prochain dé. Regarde bien ce qui tombe.'],
   relance: ['diseuse', 'Relancez, relancez. Mes cartes parlaient du premier jet.'],
+
+  // Ce qu'on lit en touchant les cartes (bulles)
+  dos: 'Le dos d’une carte : un os peint, tout écaillé.',
+  dosDerniere: 'Au dos, gratté à l’ongle : « Trois vérités ouvrent, un mensonge ferme. »',
+  carteSure: 'Celle-là disait vrai. Elle te l’a fait payer.',
+  // Toucher une carte retournée, quand c'est à soi de jouer
+  accuserCarte: (rang, chiffre) => ({
+    qui: 'narrator',
+    texte: `${RANGS[rang]} carte annonçait ${UN_DE[chiffre]}. Tu poses le doigt dessus. La Diseuse se fige.`,
+    reponses: { yes: '« Celle-ci a menti. »', no: 'Retirer le doigt' },
+  }),
 
   // Les réponses « La première : 4 », etc. s'ajoutent à ces deux questions
   carteReponse: (rang, chiffre) => `${RANGS[rang]} : ${chiffre}`,
-  accuser: { qui: 'narrator', texte: '« Trois vérités ouvrent, un mensonge ferme. » Quelle carte a menti ?', reponses: { none: 'Ne rien dire' } },
+  accuser: { qui: 'narrator', texte: 'Quelle carte a menti ?', reponses: { none: 'Ne rien dire' } },
   derniereChance: { qui: 'diseuse', texte: 'Une de mes cartes a menti. Je l’ai senti passer. Vous avez vu laquelle ?', reponses: {} },
   accuserJuste: ['diseuse', 'Non. Non, je… Je ne me trompe jamais.'],
   accuserFaux: ['diseuse', 'Celle-là disait vrai. Pour l’insulte, vous me devez un os.'],
@@ -199,10 +232,17 @@ export const nuit2 = {
     ['narrator', 'Il t’a inscrit la veille.'],
     ['narrator', 'La dernière lettre de ton nom a pâli. Elle était bien noire, pourtant, quand tu l’as donnée.'],
   ],
+  // Elle a dû ouvrir le tiroir elle-même, et la page s'est déchirée
+  pageDechiree: [
+    ['narrator', 'Une page arrachée au registre. Ton nom y est. Mort\u00a0le\u00a03\u00a0novembre.'],
+    ['narrator', 'Un coin manque, là où une autre date était écrite. Il s’est déchiré quand elle a forcé le tiroir.'],
+    ['narrator', 'La dernière lettre de ton nom a pâli. Elle était bien noire, pourtant, quand tu l’as donnée.'],
+  ],
+  remarquePage: ['sacristain', 'Un coin de page en moins. Il y avait une date, dessus. Rien d’important, je vous assure.'],
 
   verdict: {
     win: ['sacristain', 'Vous gagnez. Elle l’avait prédit, dira-t-elle.'],
-    lose: ['sacristain', 'Perdu. Elle l’avait prédit. Moi aussi.'],
+    lose: ['sacristain', 'Perdu. Elle l’avait prédit. Moi aussi. Ce qui était en jeu revient à la maison.'],
     tie: ['sacristain', 'Égalité. Voilà qui n’arrange les cartes de personne.'],
   },
 
@@ -221,7 +261,12 @@ export const nuit2 = {
     ['odile', 'Cent ans… Alors la carte fausse, c’était la mienne.'],
     ['odile', 'Merci. C’est reposant, de ne pas savoir ce qui vient.'],
   ],
-  cartesBlanches: ['narrator', 'Ses cartes sont restées sur la table. Toutes blanches, sauf deux : un U, un S.'],
+  cartesBlanches: ['narrator', 'Ses cartes sont restées sur la table. Presque toutes blanches.'],
+  // Partie perdue : elle ne saura rien, et toi non plus tu n'auras rien
+  reclame: [
+    ['diseuse', 'Vous vouliez me dire quelque chose ? Gardez-le. J’ai gagné, je n’aime pas les surprises.'],
+    ['narrator', 'Elle range ses cartes une à une. Ce que tu as lu au verso de la page reste dans ta gorge.'],
+  ],
   mensonge: [
     ['diseuse', 'J’en étais sûre. Encore cent ans, au moins.'],
     ['diseuse', 'Tenez, prenez celle-ci. Le jour où un dé vous trahira, montrez-la-lui.'],
@@ -230,11 +275,13 @@ export const nuit2 = {
 
   apresVerite: ['sacristain', 'Encore une chaise vide. Vous avez la main lourde, avec la vérité.'],
   apresMensonge: ['sacristain', 'Vous lui avez menti. Gentiment. C’est ainsi que j’ai commencé.'],
+  apresReclame: ['sacristain', 'Elle ne saura rien, et vous n’aurez rien. La maison aime les comptes justes.'],
   pageManquante: ['sacristain', 'Il manque une page à mon registre. Ce n’est rien. Reprenons.'],
   demandeNom: 'Votre nom, je vous prie.',
   memeNom: (nom) => ['sacristain', `${nom}. Vous en jureriez ? La pierre, elle, hésite.`],
   autreNom: ['sacristain', 'Ce n’est pas ce que vous disiez la première nuit. Vous voyez. Cela commence.'],
   uneLettre: ['sacristain', 'Une seule lettre. Vous ne remarquerez même pas.'],
+  lettresReclamees: ['sacristain', 'Davantage, cette fois. La page a pris sa part, et la partie perdue aussi.'],
   fin: {
     qui: 'sacristain',
     texte: 'Demain, vous jouerez contre le Borgne. Il dit qu’il vous a déjà porté.',
@@ -251,16 +298,20 @@ export const nuit3 = {
   accueil: (nom) => ['sacristain', `Troisième nuit, ${nom}. C’est bien ainsi que cela s’écrit, maintenant ?`],
   siVerite: ['sacristain', 'La Diseuse ne reviendra pas. Elle dort, paraît-il. Pour de bon.'],
   siMensonge: ['sacristain', 'La Diseuse vous salue. Elle se voit un avenir radieux.'],
+  siReclame: ['sacristain', 'La Diseuse vous salue. Ses cartes ont gagné : elle se voit toujours un avenir.'],
   presentation: ['sacristain', 'Voici le Borgne. Surveillez sa grille, pas ses mains. Je ne vous ai rien dit.'],
   bonsoir: [
     ['borgne', 'Tiens. Vous avez meilleure mine que la dernière fois.'],
     ['borgne', 'Il faut dire que la dernière fois, vous étiez dans une boîte.'],
   ],
-  rappelCarte: ['narrator', 'La carte blanche est dans ta manche. Touche B pour la montrer à un dé. Une seule fois.'],
+  rappelCarte: ['narrator', 'La carte blanche est dans ta manche. Une seule fois, elle peut dire au dé ce qu’il doit être.'],
 
-  triche: ['narrator', 'La bougie a vacillé. Sur la grille du Borgne, un dé n’est plus tout à fait le même.'],
-  pasDeTriche: ['narrator', 'La bougie a vacillé. Le Borgne retire sa main de la grille, l’air déçu.'],
-  explication: ['narrator', 'Touche D pour le dénoncer, avant de poser ton dé. Mais tous les courants d’air ne sont pas coupables.'],
+  // Toucher une colonne de sa grille, quand c'est à soi de jouer
+  accuserColonne: {
+    qui: 'narrator',
+    texte: 'Tu poses le doigt sur sa grille. Le Borgne lève son œil vers toi.',
+    reponses: { yes: '« Vous avez triché, là. »', no: 'Retirer le doigt' },
+  },
   denoncer: {
     qui: 'narrator',
     texte: 'Sur la grille du Borgne, quelle colonne a changé dans le noir ?',
@@ -276,22 +327,24 @@ export const nuit3 = {
     texte: 'Personne ne me voit faire, d’habitude. Je vous montre le geste ? Il vous en coûtera une lettre.',
     reponses: lecon,
   },
+  // Il n'a jamais été pris : il s'en vante, et la leçon coûte un os de plus
   leconSiHonnete: {
     qui: 'borgne',
-    texte: 'Vous jouez franc jeu. C’est triste à voir. Je vous montre comment on fait ? Il vous en coûtera une lettre.',
+    texte: 'Tous ces courants d’air, et vous n’avez rien vu. Je vous montre le geste ? Une lettre, et un os pour la peine.',
     reponses: lecon,
   },
   leconRefusee: ['borgne', 'Honnête, en plus. Ça ne vous a pas réussi.'],
   leconApprise: [
     ['borgne', 'Un coup d’ongle, et le dé monte d’une face. Le six redevient un as. Deux fois par partie, sinon ça se voit.'],
-    ['narrator', 'Touche C pour pousser ton dé. Quelque part, sur une pierre, une lettre de plus vient de pâlir.'],
+    ['narrator', 'Quelque part, sur une pierre, une lettre de plus vient de pâlir.'],
   ],
 
   verdict: {
     win: ['sacristain', 'Vous battez un tricheur. Je me demande ce que cela fait de vous.'],
-    lose: ['sacristain', 'Perdu. Je vous avais dit de surveiller sa grille. Ou peut-être pas.'],
+    lose: ['sacristain', 'Perdu. Je vous avais dit de surveiller sa grille. La maison se sert.'],
     tie: ['sacristain', 'Égalité. Avec ses méthodes, c’est presque une victoire.'],
   },
+  rienVu: ['sacristain', 'Il a triché sous votre nez, et vous regardiez la bougie. Je note.'],
 
   aveu: [
     ['borgne', 'C’est moi qui vous ai porté. Le Mousse, la Diseuse, vous. Je porte, je ne pose pas de questions.'],
@@ -313,7 +366,12 @@ export const nuit3 = {
     ['gaspard', 'Gaspard. C’est ce que ma femme criait, quand je rentrais tard. Je l’avais rangé quelque part.'],
     ['gaspard', 'Je vais rentrer. Je suis très en retard.'],
   ],
-  pieceLaissee: ['narrator', 'Il a laissé la pièce. Au revers, trois lettres grattées au couteau : T, I, N.'],
+  pieceLaissee: ['narrator', 'Il a laissé la pièce. Au revers, quelque chose est gratté au couteau.'],
+  // Partie perdue : il garde son œil, et la pièce
+  reclame: [
+    ['borgne', 'Perdu, l’ami. Je garde mon œil, et la pièce aussi. On ne paie pas deux fois le même voyage.'],
+    ['narrator', 'Il empoche la pièce. Tu ne lui as rien pardonné, et rien pris.'],
+  ],
   oeilPris: [
     ['borgne', 'Prenez. Je n’ai jamais aimé ce qu’il montrait.'],
     ['narrator', 'L’œil de verre roule dans ta main. Au fond, un dé tourne lentement : le prochain.'],
@@ -322,6 +380,7 @@ export const nuit3 = {
 
   apresPardon: ['sacristain', 'Vous pardonnez à celui qui vous a porté. Et à celui qui a creusé, vous pardonnez aussi ?'],
   apresOeilPris: ['sacristain', 'Un œil. Vous commencez à vous équiper. C’est bon signe.'],
+  apresReclame: ['sacristain', 'Il garde tout. Moi aussi, d’ailleurs. Vous apprenez.'],
   tropParle: ['sacristain', 'Il a trop parlé, je suppose. Tant mieux. Cela m’évite d’expliquer.'],
   fin: {
     qui: 'sacristain',
@@ -332,6 +391,8 @@ export const nuit3 = {
 };
 
 // ---------- Nuit 4 : Le Sacristain ----------
+
+const GAGES = { eye: 'l’œil du Borgne', card: 'la carte de la Diseuse', plate: 'la plaque du petit', letter: 'une lettre de votre nom' };
 
 export const nuit4 = {
   accueil: (nom) => ['sacristain', `Dernière nuit, ${nom}. Personne d’autre ne viendra.`],
@@ -354,11 +415,20 @@ export const nuit4 = {
     lose: ['sacristain', 'C’est fini. Vous voyez, cela ne fait pas mal.'],
     tie: ['sacristain', 'Égalité. Alors nous sommes deux, sur cette chaise.'],
   },
-  defaite: {
+  // Une seule revanche, et elle a un prix (voir revengePrice)
+  defaite: (prix) => ({
     qui: 'sacristain',
-    texte: 'Le manteau est à votre taille. Ou bien nous rejouons. J’ai le temps.',
+    texte: `Le manteau est à votre taille. Ou bien nous rejouons, une seule fois. Je prendrai ${GAGES[prix]} en gage.`,
     reponses: { retry: 'Rejouer', accept: 'Prendre le manteau' },
+  }),
+  gage: {
+    eye: ['narrator', 'Il prend l’œil de verre et le met dans sa poche. Au fond, le dé ne tourne plus pour toi.'],
+    card: ['narrator', 'Il tire la carte blanche de ta manche, sans même chercher.'],
+    plate: ['narrator', 'Il décroche la plaque de ta poitrine et la range dans le registre.'],
+    letter: ['narrator', 'Il passe le pouce sur la pierre. Une lettre de plus s’en va.'],
   },
+  plusRien: ['sacristain', 'Rejouer ? Avec quoi ? Il ne vous reste rien à miser.'],
+  secondeDefaite: ['sacristain', 'Deux fois. La chaise a décidé pour vous.'],
 
   registre: [
     ['narrator', 'Il ouvre le registre à la dernière page. Elle est blanche. Il te tend la plume.'],
@@ -438,4 +508,5 @@ export const trophees = {
   coat: { titre: 'Le manteau', texte: 'Tu as pris sa place à table.', indice: 'Pour qui ne rend jamais rien.' },
   candle: { titre: 'La bougie', texte: 'On t’a appelé. Tu t’es levé.', indice: 'Pour qui rend à chacun ce qui lui manque.' },
   name: { titre: 'Le nom', texte: 'Tu lui as rendu le sien.', indice: 'Pour qui sait lire ce que les morts ont laissé.' },
+  curious: { titre: 'Le fouineur', texte: 'Tu as touché à tout. Rien ne t’a mordu.', indice: 'Pour qui ne garde pas ses mains sur la table.' },
 };

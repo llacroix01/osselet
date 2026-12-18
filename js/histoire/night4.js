@@ -1,18 +1,21 @@
 // Dernière nuit : le Sacristain joue lui-même, puis trois fins.
 import { emit } from '../events.js';
-import { LIVES, erasedLetters } from './riddle.js';
+import { LIVES, erasedLetters, revengePrice, chooseEnding } from './riddle.js';
 import { fins, noms, nuit4 as T } from './textes.js';
 import * as ui from '../interface/ui.js';
-import { $, ENDINGS, save, table, goTo, tell, choose, pause, askName, candle, face, offerBones, duel, toggle, showGrave, fadedName, playerName, readableName, oldHits } from './stage.js';
+import { $, ENDINGS, save, table, goTo, tell, choose, pause, askName, candle, face, offerBones, duel, toggle, showGrave, fadedName, playerName, readableName, oldHits, showKeepsakes } from './stage.js';
 
 const LEVELS = ['easy', 'medium', 'hard'];
 
 const bonesGiven = () => save.bones1 + save.bones2 + save.bones3;
+// Ce que l'on a gardé, moins ce que la revanche a coûté
 const keepsakes = () => [
-  save.last === 'kept' && fins.manteau.objets.plaque,
-  save.seer === 'silent' && fins.manteau.objets.carte,
-  save.eye === 'taken' && fins.manteau.objets.oeil,
+  save.last === 'kept' && save.paid !== 'plate' && fins.manteau.objets.plaque,
+  save.seer === 'silent' && save.paid !== 'card' && fins.manteau.objets.carte,
+  save.eye === 'taken' && save.paid !== 'eye' && fins.manteau.objets.oeil,
 ].filter(Boolean);
+// Ce que les morts ont laissé, et où se lisent les lettres du nom à trouver
+const relics = () => [save.last === 'given' && 'flaque', save.seer === 'told' && 'cartes', save.eye === 'forgiven' && 'piece'].filter(Boolean);
 // Ceux à qui l'on a rendu leur nom, et ce qu'ils disent en revenant
 const freed = () => [
   save.last === 'given' && fins.bougie.elie,
@@ -41,7 +44,7 @@ async function finish(id) {
 
 export const night4 = {
   async lastIntro() {
-    goTo('lastIntro', { lost: 0, attempt: 0, accepted: false });
+    goTo('lastIntro', { lost: 0, attempt: 0, accepted: false, paid: null });
     candle(0);
     face('sacristain');
     await pause(500);
@@ -57,14 +60,13 @@ export const night4 = {
     offerBones();
     await pause(500);
 
-    // Plus on lui a laissé d'os, mieux il joue ; il se lasse à chaque revanche
+    // Plus on lui a laissé d'os, mieux il joue ; la revanche ne l'attendrit pas
     const strength = bonesGiven() < 3 ? 0 : bonesGiven() < 6 ? 1 : 2;
     let struck = false;
     const outcome = await duel({
       foe: 'sacristain',
-      level: LEVELS[Math.max(0, strength - save.attempt)],
+      level: LEVELS[strength],
       gifts: true,
-      stakes: false,
       forfeit: () => hits >= LIVES,
       verdict: T.verdict,
 
@@ -90,19 +92,31 @@ export const night4 = {
     toggle('letters', false);
 
     if (outcome !== 'lose') return goTo('lastName');
-    const answer = await choose(T.defaite);
-    if (answer === 'retry') goTo('lastDuel', { attempt: Math.min(9, save.attempt + 1), lost: 0 });
-    else goTo('endCoat', { accepted: true });
+    // Une seule revanche, et il garde quelque chose en gage
+    const price = save.attempt === 0 ? revengePrice(save, oldHits()) : null;
+    if (!price) {
+      await tell(save.attempt === 0 ? T.plusRien : T.secondeDefaite);
+      return goTo('endCoat', { accepted: true });
+    }
+    if ((await choose(T.defaite(price))) !== 'retry') return goTo('endCoat', { accepted: true });
+    await tell(T.gage[price]);
+    if (price === 'plate') save.plate = false;
+    if (price === 'card') save.card = false;
+    goTo('lastDuel', { attempt: 1, lost: 0, paid: price });
   },
 
   async lastName() {
     face('sacristain');
     candle(2);
+    // Ce que les morts ont laissé est là, près du registre : on peut encore y lire
+    showKeepsakes(relics());
     await tell(T.registre);
     const typed = await askName(T.demandeNom);
-    if (plain(typed) === plain(noms.augustin)) return goTo('endName');
+    showKeepsakes();
+    const ending = chooseEnding(save, plain(typed) === plain(noms.augustin));
+    if (ending === 'name') return goTo('endName');
     await tell(typed ? T.nomInconnu(typed) : T.aucunNom);
-    goTo(keepsakes().length >= 2 ? 'endCoat' : 'endCandle');
+    goTo(ending === 'candle' ? 'endCandle' : 'endCoat');
   },
 
   // Fin 1 : on a tout gardé, ou accepté la défaite

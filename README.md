@@ -10,13 +10,18 @@ Osselet est un duel de dés qui se joue dans le navigateur, sur ordinateur ou su
 
 - **La Nuit du Fossoyeur** : une histoire en quatre nuits, avec ses énigmes, ses choix et trois fins.
 - **Trophées** : une collection à compléter, à commencer par les trois fins.
+- **Un décor vivant** : les crânes, les bougies, les cercueils et la stèle réagissent quand on les touche.
 - **Partie rapide** : contre l'IA (facile, moyen ou difficile), ou à deux sur le même écran.
 
 ## La Nuit du Fossoyeur
 
 Une bougie, une table, une chaise qui vous attend. Le Sacristain vous explique les règles. Il en oublie une.
 
-Chaque nuit amène un nouvel adversaire, une règle de plus et quelque chose à garder ou à rendre. La partie est sauvegardée à chaque scène, dans votre navigateur.
+Chaque nuit amène un nouvel adversaire, une règle de plus et quelque chose à garder ou à rendre. Personne ne vous dit où chercher : les énigmes se cachent dans ce qui vous entoure, et le curseur seul trahit ce qui peut se toucher.
+
+Perdre un duel a un prix. La maison reprend ce qui était en jeu cette nuit-là, et votre nom pâlit un peu plus sur la pierre. À la dernière nuit, il n'y a qu'une revanche, et elle se paie.
+
+La partie est sauvegardée à chaque scène, dans votre navigateur. Sur l'écran-titre, **Continuer** reprend là où vous en étiez, et **Recommencer** efface tout (nom, objets, nuits jouées) après confirmation. Seules les fins découvertes et les trophées restent.
 
 ## Règles
 
@@ -32,10 +37,10 @@ Chaque nuit amène un nouvel adversaire, une règle de plus et quelque chose à 
 |---|---|
 | Menus | ↑ ↓ naviguer · ← → modifier une option · Entrée valider · Échap retour |
 | En partie | ← → choisir la colonne · Entrée/Espace poser · 1 2 3 poser directement · Échap menu |
-| Histoire | Entrée/Espace suite du dialogue · R s'arracher un os pour relancer le dé · T interroger les cartes · D dénoncer · C pousser le dé · B carte blanche |
+| Histoire | Entrée/Espace suite du dialogue · raccourcis des pouvoirs : R s'arracher un os · C pousser le dé · B carte blanche |
 | Partout | M couper ou remettre le son (ou la cloche, en haut à droite) |
 
-La souris marche partout : survol et clic.
+La souris marche partout : survol et clic. Le décor se touche à la souris, au doigt, ou au clavier avec Tab.
 
 ## Direction artistique
 
@@ -77,12 +82,13 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
 | `js/interface/pixels.js` | Taille d'un pixel selon l'écran, pour que tous soient identiques |
 | `js/interface/ui.js` | Rendu des plateaux, animations des dés, souris et clavier en partie |
 | `js/interface/howto.js` | Écran « Comment jouer » : pages illustrées avec de vrais dés |
+| `js/interface/decor.js` | Le décor qu'on touche : objets, réactions, bulles, et ce que l'histoire peut y brancher |
 | `js/main.js` | Écrans (titre, comment jouer, fin), navigation au clavier, boucle de partie |
 | `js/histoire/textes.js` | Tous les dialogues et les choix, dans l'ordre de l'histoire : le seul fichier à ouvrir pour changer une phrase |
 | `js/histoire/night1.js` à `js/histoire/night4.js` | Déroulement des nuits, une fonction par scène |
 | `js/histoire/stage.js` | Outils communs aux nuits : personnages, sauvegarde, répliques, duel, sacrifice |
 | `js/histoire/story.js` | Enchaînement des nuits, boutons et touches |
-| `js/histoire/riddle.js` | Règles des énigmes |
+| `js/histoire/riddle.js` | Règles des énigmes, prix des défaites et choix de la fin |
 | `js/interface/dialogue.js` | Boîte de dialogue, choix, saisie du nom |
 | `css/style.css` | Mise en page et animations : couleurs en haut du fichier |
 | `art/` | Illustrations : `personnages/`, `decor/`, `objets/`, `menu/`, `trophees/` |
@@ -97,7 +103,9 @@ Les tests sont sur http://localhost:8000/tools/tests.html.
   import { on } from './events.js';
   on('destroy', ({ count }) => stats.detruits += count);
   ```
-  Événements disponibles : `start`, `roll`, `place`, `destroy`, `turn`, `gameOver`, et pour l'interface `menu`, `move`, `select`, `sound`.
+  Événements disponibles : `start`, `roll`, `place`, `destroy`, `turn`, `gameOver`, `poke` (on touche le décor), et pour l'interface `menu`, `move`, `select`, `sound`.
+- **Nouvel objet du décor** : une ligne dans `SPOTS` (`js/interface/decor.js`), avec sa position en pixels du dessin, puis sa réaction dans `REACTIONS`, son animation dans `css/style.css` (« Décor qu'on touche ») et ses phrases dans `decor` (`js/histoire/textes.js`).
+- **Énigme dans le décor** : depuis une scène, `onDecor('stone', ({ el }) => …)` remplace la réaction d'un objet jusqu'à la fin de la scène, et `bubble(el, texte)` fait parler l'objet sans arrêter la partie. Voir l'épitaphe dans `js/histoire/night1.js`.
 - **Nouvelle nuit** : écrire ses textes dans `js/histoire/textes.js`, créer `js/histoire/night5.js` sur le modèle des autres, l'ajouter à `scenes` dans `js/histoire/story.js`, puis l'enchaîner avec `goTo('nom')`.
 - **Nouveau niveau d'IA** : ajouter une fonction dans `AI` (`js/jeu/ai.js`) et une entrée dans `CONFIG.levels`. Le bouton apparaît tout seul dans le menu. `searchLevel(n)` crée une IA qui simule `n` coups.
 - **Variante de règles** : modifier `js/jeu/game.js`, puis ajouter un test dans `tools/tests.html`.

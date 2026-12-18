@@ -221,6 +221,16 @@ export function createEngine(ctx) {
       for (let i = 0; i < 3; i++) burst(S, t + i * 0.75, { f: 1500, slide: 3200, q: 0.6, gain: 0.2, dur: 0.6 });
     },
     toll: (t) => { bell(S, t, 38, 1.8); bell(S, t + 0.02, 39, 0.7); },
+    // Le décor qu'on touche : un petit bruit par sorte d'objet
+    poke(t, kind) {
+      if (kind === 'skull') for (let i = 0; i < 4; i++) click(S, t + i * 0.09, 0.5, 1500 + (i % 2) * 400);
+      else if (kind === 'candle') burst(S, t, { f: 900, slide: 300, q: 0.5, gain: 0.35, dur: 0.35 });
+      else if (kind === 'tray') { thud(S, t, 0.6); click(S, t + 0.12, 0.5, 500); thud(S, t + 0.13, 0.4); }
+      else if (kind === 'crest') for (let i = 0; i < 2; i++) burst(S, t + i * 0.22, { f: 500, slide: 1200, q: 0.8, gain: 0.25, dur: 0.18 });
+      else if (kind === 'stone') burst(S, t, { f: 1500, slide: 3200, q: 0.6, gain: 0.18, dur: 0.5 });
+      else if (kind === 'grid') for (let i = 0; i < 3; i++) click(S, t + i * 0.05, 0.35, 2200 + i * 200);
+      else tone(S, t, { f: hz(57), slide: hz(62), gain: 0.12, dur: 0.18, type: 'triangle' });
+    },
     win(t) {
       [62, 65, 69, 74, 77, 81].forEach((m, i) => boneKey(S, t + i * 0.11, m, 1.1));
       [62, 66, 69, 74].forEach((m) => musicBox(S, t + 0.75, m + 12, 0.9)); // tierce majeure finale
@@ -375,6 +385,7 @@ export function initAudio(getMode) {
   });
   on('trophy', () => play('win'));
   on('voice', (who) => play('voice', who));
+  on('poke', ({ kind, handled }) => { if (!handled) play('poke', kind); });
   for (const name of ['sacrifice', 'card', 'gust', 'drawer', 'shield', 'farewell', 'dust', 'toll']) on(name, () => play(name));
   on('sound', () => { unlock(); refresh(); });
 

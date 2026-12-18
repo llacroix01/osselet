@@ -8,6 +8,8 @@ export const TROPHIES = [
   { id: 'coat', event: 'ending', when: (ending) => ending === 'coat' },
   { id: 'candle', event: 'ending', when: (ending) => ending === 'candle' },
   { id: 'name', event: 'ending', when: (ending) => ending === 'name' },
+  // Avoir touché chaque sorte d'objet du décor, au moins une fois (voir js/interface/decor.js)
+  { id: 'curious', event: 'poke', when: ({ seen, total }) => seen >= total },
 ];
 
 const KEY = 'osselet-trophees';

@@ -2,10 +2,11 @@
 // Chaque nuit (night1.js, night2.js…) est un ensemble de scènes écrites avec ces outils.
 import { emit } from '../events.js';
 import { rollDie } from '../jeu/game.js';
-import { erasedLetters } from './riddle.js';
+import { erasedLetters, defeats } from './riddle.js';
 import { say, ask, askText, close } from '../interface/dialogue.js';
-import { commun, noms } from './textes.js';
+import { commun, decor as decorTexts, noms } from './textes.js';
 import * as ui from '../interface/ui.js';
+import * as decor from '../interface/decor.js';
 
 export const $ = (sel) => document.querySelector(sel);
 
@@ -29,6 +30,7 @@ const gravedigger = () => (save.lost ? `fossoyeur-${save.lost}` : 'fossoyeur');
 // ---------- Sauvegarde ----------
 const KEY = 'osselet-prologue';
 export const ENDINGS = ['coat', 'candle', 'name'];
+const PRICES = [null, 'eye', 'card', 'plate', 'letter'];
 const FRESH = {
   v: 2,
   scene: 'intro',
@@ -36,17 +38,20 @@ const FRESH = {
   lost: 0, // os arrachés cette nuit
   attempt: 0,
   night: 0, // fois où la première nuit a été terminée
-  last: null, // nuit 1 : 'given' ou 'kept'
+  // Pour chaque nuit perdue : 'claimed', la maison a tout repris (pas de choix, une lettre de moins)
+  last: null, // nuit 1 : 'given', 'kept' ou 'claimed'
   plate: false, // plaque d'Élie en poche
+  cracked: false, // trouvée trop tard : fendue, elle ne protège plus
   bones1: 0, // os laissés au Sacristain, par nuit
   bones2: 0,
   bones3: 0,
-  seer: null, // nuit 2 : 'told' ou 'silent'
+  seer: null, // nuit 2 : 'told', 'silent' ou 'claimed'
   caught: false, // nuit 2 : mensonge repéré
   card: false, // carte blanche, pas encore montrée
-  eye: null, // nuit 3 : 'forgiven' ou 'taken'
+  eye: null, // nuit 3 : 'forgiven', 'taken' ou 'claimed'
   cheat: false, // nuit 3 : a appris à tricher
   accepted: false, // nuit 4 : a pris le manteau sans gagner
+  paid: null, // nuit 4 : prix de la revanche, 'eye', 'card', 'plate' ou 'letter'
   endings: [], // fins découvertes : 'coat', 'candle', 'name'
 };
 
@@ -63,6 +68,7 @@ export function read(scenes) {
       Object.assign(save, data, { v: FRESH.v, name: String(data.name ?? '').slice(0, 14) });
       for (const k of ['lost', 'bones1', 'bones2', 'bones3']) save[k] = Math.min(MAX_BONES, Math.max(0, Math.trunc(Number(save[k])) || 0));
       save.endings = ENDINGS.filter((e) => Array.isArray(data.endings) && data.endings.includes(e));
+      if (!PRICES.includes(save.paid)) save.paid = null;
       if (data.card === undefined) save.card = data.seer === 'silent';
       // Avant la nuit 2, finir le prologue ramenait à son début
       if (!data.v && data.scene === 'intro' && data.night > 0) save.scene = 'seerIntro';
@@ -71,6 +77,12 @@ export function read(scenes) {
   return save;
 }
 export const load = (scenes) => { save = read(scenes); };
+
+// Tout effacer : nom, objets, os, nuits. Seules les fins découvertes restent, comme les trophées.
+export function wipe(scenes) {
+  save = { ...FRESH, endings: read(scenes).endings };
+  goTo('intro');
+}
 
 // Enregistre et désigne la scène suivante. Entre deux appels, `save` peut changer
 // librement : quitter la partie fait repartir du dernier enregistrement.
@@ -104,9 +116,10 @@ export const askName = (text) =>
   step(askText({ ...speaker('sacristain'), text }, { label: commun.champNom, placeholder: commun.champNom, maxLength: 14 }));
 
 // ---------- Décor ----------
-const TOOLS = ['sacrifice', 'denounce', 'cheat', 'blank'];
-const PROPS = [...TOOLS, 'epitaph', 'cards', 'letters', 'find', 'relic', 'eye', 'blackout'];
+const TOOLS = ['sacrifice', 'cheat', 'blank'];
+const PROPS = [...TOOLS, 'epitaph', 'cards', 'letters', 'find', 'keepsakes', 'relic', 'eye', 'blackout'];
 export const actions = {}; // ce que font les boutons et touches du récit
+export const { bubble } = decor;
 
 export const toggle = (id, visible) => $(`#${id}`).classList.toggle('hidden', !visible);
 export const candle = (stage) => { $('#vigil').src = `art/objets/bougie-${stage}.png`; };
@@ -115,8 +128,15 @@ export const candle = (stage) => { $('#vigil').src = `art/objets/bougie-${stage}
 export function face(who) {
   table.show([noms.toi, noms[who]], [gravedigger(), CAST[who].portrait]);
   ui.spotlight(1);
-  toggle('relic', save.plate);
+  showRelic();
   $('#relic').classList.remove('spent');
+}
+
+// La plaque d'Élie sur la table, si on la porte ; fendue, elle ne sert plus
+export function showRelic() {
+  toggle('relic', save.plate);
+  $('#relic').classList.toggle('spent', save.cracked);
+  $('#relic').src = `art/objets/${save.cracked ? 'plaque-fendue' : 'plaque'}.png`;
 }
 
 // Le nom du joueur, dont les `erased` dernières lettres ont pâli
@@ -125,8 +145,9 @@ export function fadedName(erased, name = playerName()) {
   return [...name].map((letter, i, all) =>
     Object.assign(document.createElement('i'), { textContent: letter, className: i >= all.length - erased ? 'gone' : '' }));
 }
-// Coups déjà portés au nom avant la nuit 4 : la nuit 2, puis la leçon de triche
-export const oldHits = () => 1 + (save.cheat ? 1 : 0);
+// Coups déjà portés au nom avant la nuit 4 : la nuit 2, la leçon de triche,
+// chaque nuit perdue, et la lettre qu'a pu coûter la revanche
+export const oldHits = () => 1 + (save.cheat ? 1 : 0) + defeats(save) + (save.paid === 'letter' ? 1 : 0);
 export function readableName(hits = oldHits()) {
   const letters = [...playerName()];
   return letters.slice(0, letters.length - erasedLetters(letters.length, hits)).join('') || '…';
@@ -141,27 +162,65 @@ export function showGrave(nodes, { dusty = false, verse = commun.tombe } = {}) {
   table.showScreen('grave');
 }
 
-// Montre une trouvaille : 'plaque', 'page' ou 'piece'
-export function find(item) {
+// Sur la tombe, le nom pâlit : de `before` à `after` coups portés (voir erasedLetters)
+export async function fadeOnGrave(before, after) {
+  const length = [...playerName()].length;
+  const letters = fadedName(erasedLetters(length, before));
+  showGrave(letters);
+  await pause(1400);
+  const gone = erasedLetters(length, after);
+  letters.forEach((l, i) => { l.className = i >= length - gone ? 'gone' : ''; });
+  emit('dust');
+  await pause(2600);
+}
+
+// Montre une trouvaille : 'plaque', 'page' ou 'piece'. damaged : fendue, ou déchirée
+export function find(item, damaged = false) {
   toggle('find', Boolean(item));
   if (item) $('#find').dataset.item = item;
+  $('#find').classList.toggle('cracked', item === 'plaque' && damaged);
+  $('#find').classList.toggle('torn', item === 'page' && damaged);
+}
+
+// Ce que les morts ont laissé ('flaque', 'cartes', 'piece') : on y lit des lettres en les touchant
+export function showKeepsakes(items = []) {
+  toggle('keepsakes', items.length > 0);
+  document.querySelectorAll('#keepsakes button').forEach((b) => {
+    b.classList.toggle('hidden', !items.includes(b.dataset.k));
+    b.onclick = () => {
+      b.blur();
+      emit('card');
+      bubble(b, decorTexts.lettres[b.dataset.k], 3600);
+    };
+  });
+}
+
+// Remplace la réaction d'un objet du décor jusqu'à la fin de la scène (voir decor.js)
+export const onDecor = decor.when;
+// Le joueur agit sur le décor : seulement quand c'est à lui de poser, comme les boutons
+export function act(action) {
+  if (!table.canAct()) return false;
+  table.pause();
+  action();
+  return true;
 }
 
 // Bouton utilisable seulement quand c'est au joueur de poser.
 // L'action se termine par table.resume(), table.reroll() ou table.setDie().
+// Sans bouton (touche cachée), l'action vaut tant qu'elle est proposée.
 export function offer(id, action) {
   actions[id] = () => {
-    if ($(`#${id}`).classList.contains('hidden') || !table.canAct()) return;
+    if ($(`#${id}`)?.classList.contains('hidden') || !table.canAct()) return;
     table.pause();
     action();
   };
 }
 
 function resetProps() {
-  for (const id of PROPS) {
-    delete actions[id];
-    toggle(id, false);
-  }
+  for (const id of Object.keys(actions)) delete actions[id];
+  for (const id of PROPS) toggle(id, false);
+  decor.reset();
+  decor.hideBubble();
   document.body.classList.remove('story');
   ui.seat(1, '');
 }
@@ -229,11 +288,12 @@ function offerBlank() {
 }
 
 // Duel d'une nuit. `verdict` : réplique du Sacristain selon l'issue ; renvoie cette issue.
-// gifts : la carte, la triche et l'œil servent ; stakes : perdre coûte un os.
+// Ce que coûte une défaite, chaque nuit le décide (la maison reprend ce qui était en jeu).
+// gifts : la carte, la triche et l'œil servent.
 // Les apartés reçoivent `run` : { turns, shield, rerolling, cheats, next }.
-export async function duel({ foe, level, verdict, roll, beforeInput, afterPlay, afterTear, forfeit, gifts = false, stakes = true }) {
-  const run = { turns: 0, shield: save.plate, rerolling: false, cheats: 0, next: null };
-  const sight = gifts && save.eye === 'taken';
+export async function duel({ foe, level, verdict, roll, beforeInput, afterPlay, afterTear, forfeit, gifts = false }) {
+  const run = { turns: 0, shield: save.plate && !save.cracked, rerolling: false, cheats: 0, next: null };
+  const sight = gifts && save.eye === 'taken' && save.paid !== 'eye';
 
   offer('sacrifice', async () => {
     await tear();
@@ -291,6 +351,5 @@ export async function duel({ foe, level, verdict, roll, beforeInput, afterPlay, 
   await pause(900);
   ui.spotlight(1);
   await tell(verdict[outcome]);
-  if (outcome === 'lose' && stakes) await tear();
   return outcome;
 }

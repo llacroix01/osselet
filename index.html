@@ -14,14 +14,14 @@
   <!-- ===== Partie : deux joueurs face à face, la stèle entre eux ===== -->
   <main class="table">
     <div class="slab" aria-hidden="true"></div>
-    <div class="stele" aria-hidden="true"><i class="gaze"></i><i class="gaze"></i></div>
+    <div class="stele"><i class="gaze" aria-hidden="true"></i><i class="gaze" aria-hidden="true"></i></div>
     <img id="vigil" src="art/objets/bougie-0.png" alt="">
-    <button id="cards" class="hidden" title="Les cartes de la Diseuse (T)" aria-label="Les cartes de la Diseuse"><b></b><b></b><b></b><b></b></button>
+    <div id="cards" class="hidden"><button aria-label="Carte"></button><button aria-label="Carte"></button><button aria-label="Carte"></button><button aria-label="Carte"></button></div>
     <div id="letters" class="hidden" aria-label="Ce qu'il reste de ton nom"></div>
-    <button id="epitaph" class="hidden" title="Lire l'épitaphe">
+    <div id="epitaph" class="hidden">
       <span>…disparu en mer</span>
       <span>le <b data-digit="3">3</b><b data-digit="1">1</b>·<b data-digit="5">5</b></span>
-    </button>
+    </div>
     <section class="side top" id="side-1">
       <div class="info">
         <div class="figure"><img class="portrait bust" alt=""></div>
@@ -38,10 +38,9 @@
       <div class="info">
         <div class="figure"><img class="portrait bust" alt=""></div>
         <div id="tools">
-          <button id="blank" class="hidden"><span class="long">Montrer la&nbsp;</span><span class="short">carte blanche</span> <kbd>B</kbd></button>
-          <button id="cheat" class="hidden"><span class="long">Pousser le&nbsp;</span><span class="short">dé +1</span> <kbd>C</kbd> ×<span class="left"></span></button>
-          <button id="denounce" class="hidden">Dénoncer<span class="long">&nbsp;le Borgne</span> <kbd>D</kbd></button>
-          <button id="sacrifice" class="hidden"><span class="long">S'arracher un&nbsp;</span><span class="short">os</span> <kbd>R</kbd> <span class="left"></span></button>
+          <button id="blank" class="hidden"><span class="long">Montrer la&nbsp;</span><span class="short">carte blanche</span></button>
+          <button id="cheat" class="hidden"><span class="long">Pousser le&nbsp;</span><span class="short">dé +1</span> ×<span class="left"></span></button>
+          <button id="sacrifice" class="hidden"><span class="long">S'arracher un&nbsp;</span><span class="short">os</span> <span class="left"></span></button>
         </div>
         <div class="plate">
           <div class="tray"></div>
@@ -63,7 +62,8 @@
     <p class="tagline">La nuit, les morts misent leurs os.</p>
     <div class="tomb">
       <nav class="menu" id="main-menu">
-        <button data-action="story" class="story-item">La Nuit du Fossoyeur <small id="story-progress"></small></button>
+        <button data-action="story" class="story-item"><span id="story-label">La Nuit du Fossoyeur</span> <small id="story-progress"></small></button>
+        <button data-action="wipe" id="wipe" class="hidden">Recommencer</button>
         <button data-action="quick">Partie rapide</button>
         <button data-action="trophies">Trophées <span id="trophy-tally"></span></button>
         <button data-action="sound" class="option">Son <span class="value">‹ <span id="opt-sound"></span> ›</span></button>
@@ -74,6 +74,12 @@
         <button data-action="ai">Contre l'IA</button>
         <button data-action="level" class="option">Niveau <span class="value">‹ <span id="opt-level"></span> ›</span></button>
         <button data-action="duo">Deux joueurs</button>
+        <button data-action="back">Retour</button>
+      </nav>
+      <nav class="menu hidden" id="wipe-menu" aria-label="Recommencer">
+        <p class="menu-title">Recommencer ?</p>
+        <p class="menu-note">Le nom, les objets et les nuits jouées seront effacés.</p>
+        <button data-action="confirm-wipe">Tout effacer</button>
         <button data-action="back">Retour</button>
       </nav>
     </div>
@@ -109,7 +115,7 @@
           <li><kbd>←</kbd> <kbd>→</kbd> choisir une colonne</li>
           <li><kbd>Entrée</kbd> poser le dé</li>
           <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> poser directement</li>
-          <li>En mode histoire, chaque pouvoir affiche sa touche</li>
+          <li><kbd>R</kbd> <kbd>C</kbd> <kbd>B</kbd> raccourcis des pouvoirs, en histoire</li>
           <li><kbd>Échap</kbd> revenir au menu</li>
           <li><kbd>M</kbd> couper ou remettre le son</li>
         </ul>
@@ -152,7 +158,7 @@
   </div>
 
   <!-- ===== Histoire : trouvaille, tombe, dialogues ===== -->
-  <div id="find" class="hidden"><div class="plaque"><b>Élie</b><span>mousse · douze ans</span></div><div class="page"><b id="page-name"></b><span>inscrit le 2 nov.</span><span>mort le 3 nov.</span></div><img class="piece" src="art/objets/piece.png" alt=""></div>
+  <div id="find" class="hidden"><div class="plaque"><b>Élie</b><span>mousse · douze ans</span></div><div class="page"><b id="page-name"></b><span class="inscrit">inscrit le 2 nov.</span><span>mort le 3 nov.</span></div><img class="piece" src="art/objets/piece.png" alt=""></div>
 
   <div class="screen hidden" id="grave">
     <div class="tomb">
@@ -164,7 +170,16 @@
     </div>
   </div>
 
+  <!-- Ce que les morts laissent derrière eux -->
+  <div id="keepsakes" class="hidden">
+    <button data-k="flaque" aria-label="La flaque"><img src="art/objets/flaque.png" alt=""></button>
+    <button data-k="cartes" aria-label="Les cartes blanches"><img src="art/objets/cartes-blanches.png" alt=""></button>
+    <button data-k="piece" aria-label="La pièce"><img src="art/objets/piece.png" alt=""></button>
+  </div>
+
   <div id="blackout" class="hidden"></div>
+
+  <div id="bubble" class="hidden" role="status"></div>
 
   <div id="toast" class="hidden" role="status"></div>
 

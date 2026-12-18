@@ -15,8 +15,10 @@
     import { createGame, withDie, placeDie, columnScore, boardScore, rollDie, scores, isOver, winner, validColumns } from '../js/jeu/game.js';
     import { AI } from '../js/jeu/ai.js';
     import { TROPHIES } from '../js/trophees.js';
-    import { trophees, fins } from '../js/histoire/textes.js';
-    import { progress, solved, luckyRoll, dealCards, cheat, honestDraft, DRAFTS, erasedLetters, LIVES } from '../js/histoire/riddle.js';
+    import * as textes from '../js/histoire/textes.js';
+    import { progress, solved, luckyRoll, dealCards, cheat, honestDraft, DRAFTS, erasedLetters, LIVES, defeats, revengePrice, chooseEnding } from '../js/histoire/riddle.js';
+    import { SPOTS, KINDS, REACTIONS } from '../js/interface/decor.js';
+    const { trophees, fins } = textes;
 
     const out = document.getElementById('out');
     let fails = 0;
@@ -32,6 +34,51 @@
       for (const fin of Object.keys(fins.titres)) eq(TROPHIES.filter((t) => t.event === 'ending' && t.when(fin)).length, 1);
       for (const { id } of TROPHIES) eq(['titre', 'texte', 'indice'].every((k) => trophees[id]?.[k]), true);
       eq(new Set(TROPHIES.map((t) => t.id)).size, TROPHIES.length);
+    });
+
+    test('fouineur : gagné seulement quand tout le décor a été touché', () => {
+      const t = TROPHIES.find((x) => x.id === 'curious');
+      eq([t.when({ seen: KINDS.length - 1, total: KINDS.length }), t.when({ seen: KINDS.length, total: KINDS.length })], [false, true]);
+    });
+
+    test('décor : chaque objet a sa réaction et ses phrases', () => {
+      for (const kind of KINDS) eq([typeof REACTIONS[kind], textes.decor[kind]?.length > 0], ['function', true]);
+      for (const s of SPOTS) if (s.at && (s.at.length !== 4 || s.at.some((v) => !Number.isInteger(v)))) throw new Error(`${s.kind} : position`);
+      eq(Object.keys(textes.decor.lettres).sort(), ['cartes', 'flaque', 'piece']);
+    });
+
+    test('défaites : la maison reprend, et compte', () => {
+      eq(defeats({ last: 'claimed', seer: 'told', eye: 'claimed' }), 2);
+      eq(defeats({ last: 'kept', seer: null, eye: null }), 0);
+    });
+
+    test('revanche : le souvenir le plus précieux, sinon une lettre, sinon rien', () => {
+      eq(revengePrice({ last: 'kept', seer: 'silent', eye: 'taken' }, 1), 'eye');
+      eq(revengePrice({ last: 'kept', seer: 'silent', eye: 'forgiven' }, 1), 'card');
+      eq(revengePrice({ last: 'kept', seer: 'claimed', eye: 'claimed' }, 3), 'plate');
+      eq(revengePrice({ last: 'given', seer: 'told', eye: 'claimed' }, 2), 'letter');
+      eq(revengePrice({ last: 'claimed', seer: 'claimed', eye: 'claimed' }, LIVES - 1), null);
+    });
+
+    test('fins : le nom, sinon la bougie pour deux âmes rendues, sinon le manteau', () => {
+      eq(chooseEnding({ last: 'claimed', seer: 'claimed', eye: 'claimed' }, true), 'name');
+      eq(chooseEnding({ last: 'given', seer: 'told', eye: 'claimed' }, false), 'candle');
+      eq(chooseEnding({ last: 'given', seer: 'claimed', eye: 'taken' }, false), 'coat');
+      eq(chooseEnding({ last: 'claimed', seer: 'claimed', eye: 'claimed' }, false), 'coat');
+    });
+
+    // Toutes les phrases de l'histoire, fonctions comprises (appelées avec des valeurs d'essai)
+    function phrases(v, out = []) {
+      if (typeof v === 'string') out.push(v);
+      else if (typeof v === 'function') { for (const a of [1, 'eye', 'card', 'plate', 'letter']) { try { phrases(v(a, a, a), out); } catch { /* */ } } }
+      else if (v && typeof v === 'object') Object.values(v).forEach((x) => phrases(x, out));
+      return out;
+    }
+    test('énigmes : aucune réplique ne dit quoi chercher, ni quelle touche', () => {
+      const { decor, noms, ...recit } = textes;
+      const all = phrases(recit);
+      const bad = all.filter((p) => /appuie|\btouche [A-Z]\b|trois, un, cinq|trois\. un\. cinq|\b[AUGSTIN], [AUGSTIN]\b|un U, un S/i.test(p));
+      if (bad.length) throw new Error(bad.join(' | '));
     });
 
     // Construit un état à partir de grilles explicites

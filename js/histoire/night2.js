@@ -3,9 +3,9 @@ import { emit } from '../events.js';
 import { dealCards } from './riddle.js';
 import { noms, nuit2 as T } from './textes.js';
 import * as ui from '../interface/ui.js';
-import { $, save, table, goTo, tell, choose, pause, askName, candle, face, find, offer, offerBones, duel, tear, toggle, showGrave, fadedName, playerName } from './stage.js';
+import { $, save, table, goTo, tell, choose, pause, askName, candle, face, find, offer, offerBones, duel, tear, toggle, fadedName, playerName, bubble, showKeepsakes, fadeOnGrave, act } from './stage.js';
 
-const cardEls = [...document.querySelectorAll('#cards b')];
+const cardEls = [...document.querySelectorAll('#cards button')];
 
 export const night2 = {
   async seerIntro() {
@@ -13,10 +13,11 @@ export const night2 = {
     candle(0);
     face('sacristain');
     await pause(500);
+    const souvenir = { kept: T.siPlaqueGardee, given: T.siNomRendu, claimed: T.siReclame };
     await tell(
       T.accueil(playerName()),
       T.osNeufs[save.bones1],
-      save.last === 'kept' ? T.siPlaqueGardee : T.siNomRendu,
+      souvenir[save.last] ?? T.siNomRendu,
       T.presentation,
     );
     goTo('seerDuel');
@@ -36,7 +37,6 @@ export const night2 = {
       el.textContent = '';
       el.className = '';
     });
-    $('#cards').classList.remove('ready');
     toggle('cards', true);
     offerBones();
 
@@ -47,50 +47,64 @@ export const night2 = {
       await tell(T.annonces[i](cards));
     };
 
-    // Demande quelle carte a menti ; renvoie son rang, ou null si l'on se tait
-    const accuse = async (question) => {
-      const choices = {};
-      cards.forEach((v, i) => {
-        if (!ruledOut.has(i)) choices[`card${i}`] = T.carteReponse(i, v);
-      });
-      const answer = await choose({ ...question, reponses: { ...choices, ...question.reponses } });
-      return answer.startsWith('card') ? Number(answer.slice(4)) : null;
-    };
-
-    const openDrawer = async (text) => {
+    const openDrawer = async (text, torn = false) => {
       found = true;
       cardEls[liar].classList.add('liar');
-      $('#cards').classList.remove('ready');
       await tell(text);
       emit('drawer');
       await pause(900);
       toggle('cards', false);
       $('#page-name').replaceChildren(...fadedName(1));
-      find('page');
-      await tell(T.page);
+      find('page', torn);
+      await tell(torn ? T.pageDechiree : T.page);
       find(null);
     };
 
-    offer('cards', async () => {
-      if (!$('#cards').classList.contains('ready')) {
-        await tell(T.tropTot);
-        return table.resume();
-      }
-      const i = await accuse(T.accuser);
+    // Accuser une carte : la bonne ouvre le tiroir, une autre coûte un os
+    const accuse = async (i) => {
       if (i === liar) {
         save.caught = true;
         await tell(T.accuserJuste);
         await openDrawer(T.tiroirTrouve);
-      } else if (i !== null) {
+      } else {
         ruledOut.add(i);
+        cardEls[i].classList.add('cleared');
         await tell(T.accuserFaux);
         await tear();
       }
+    };
+
+    // Toucher une carte : le dos se lit ; une face retournée s'accuse, à son tour de jouer
+    cardEls.forEach((el, i) => {
+      el.onclick = () => {
+        el.blur();
+        if (found) return;
+        if (!el.classList.contains('told')) return bubble(el, i === cards.length - 1 ? T.dosDerniere : T.dos);
+        if (ruledOut.has(i)) return bubble(el, T.carteSure);
+        act(async () => {
+          if ((await choose(T.accuserCarte(i, cards[i]))) === 'yes') await accuse(i);
+          table.resume();
+        });
+      };
+    });
+
+    // Au clavier (T, jamais annoncée) : la même accusation, par une question
+    const menu = async (question) => {
+      const choices = {};
+      cards.forEach((v, i) => {
+        if (!ruledOut.has(i) && cardEls[i].classList.contains('told')) choices[`card${i}`] = T.carteReponse(i, v);
+      });
+      const answer = await choose({ ...question, reponses: { ...choices, ...question.reponses } });
+      return answer.startsWith('card') ? Number(answer.slice(4)) : null;
+    };
+    offer('cards', async () => {
+      const i = found ? null : await menu(T.accuser);
+      if (i !== null) await accuse(i);
       table.resume();
     });
 
     let warned = false;
-    await duel({
+    const outcome = await duel({
       foe: 'diseuse',
       level: 'medium',
       verdict: T.verdict,
@@ -99,10 +113,6 @@ export const night2 = {
 
       async beforeInput({ turns }) {
         if (turns <= cards.length) await reveal(turns - 1);
-        if (turns === 5) {
-          $('#cards').classList.add('ready');
-          await tell(T.enigme);
-        }
       },
 
       async afterTear({ turns }) {
@@ -112,19 +122,31 @@ export const night2 = {
       },
     });
 
+    // Le filet : elle demande elle-même ; se tromper coûte un os, et un coin de la page
     if (!found) {
-      const i = await accuse(T.derniereChance);
+      const i = await menu(T.derniereChance);
       if (i === liar) {
         save.caught = true;
         await tell(T.chanceJuste);
+        await openDrawer(T.tiroirDonne);
       } else {
         await tell(T.chanceFausse(liar));
         await tear();
+        await openDrawer(T.tiroirDonne, true);
+        await tell(T.remarquePage);
       }
-      await openDrawer(T.tiroirDonne);
     }
+    cardEls.forEach((el) => { el.onclick = null; });
     toggle('cards', false);
-    goTo('seerChoice');
+    goTo(outcome === 'lose' ? 'seerClaimed' : 'seerChoice');
+  },
+
+  // Partie perdue : on apprend la vérité, mais on n'a plus le droit de la dire
+  async seerClaimed() {
+    face('diseuse');
+    candle(2);
+    await tell(T.avantChoix, T.reclame);
+    goTo('seerEnd', { seer: 'claimed', card: false });
   },
 
   async seerChoice() {
@@ -139,6 +161,7 @@ export const night2 = {
       ui.seat(1, 'leaves');
       emit('farewell');
       await pause(2200);
+      showKeepsakes(['cartes']);
       await tell(T.cartesBlanches);
     } else {
       await tell(T.mensonge);
@@ -152,21 +175,21 @@ export const night2 = {
     face('sacristain');
     candle(2);
     await pause(700);
-    await tell(save.seer === 'told' ? T.apresVerite : T.apresMensonge);
+    const apres = { told: T.apresVerite, silent: T.apresMensonge, claimed: T.apresReclame };
+    await tell(apres[save.seer] ?? T.apresMensonge);
+    showKeepsakes();
     await tell(T.pageManquante);
 
     const typed = await askName(T.demandeNom);
     await tell(typed.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr') ? T.memeNom(typed) : T.autreNom);
 
-    const letters = fadedName(0);
-    showGrave(letters);
-    await pause(1400);
-    letters.at(-1).className = 'gone';
-    emit('dust');
-    await pause(2600);
+    // Une lettre pour la page ; une de plus si la nuit est perdue
+    const before = save.last === 'claimed' ? 1 : 0;
+    const lost = save.seer === 'claimed';
+    await fadeOnGrave(before, before + 1 + (lost ? 1 : 0));
     emit('toll');
     await pause(1200);
-    await tell(T.uneLettre);
+    await tell(lost ? T.lettresReclamees : T.uneLettre);
     const answer = await choose(T.fin);
     if (answer === 'leave') await tell(T.seLever);
     goTo('eyeIntro', { bones2: save.lost, lost: 0 });
